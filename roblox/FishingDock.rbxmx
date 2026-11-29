@@ -15,14 +15,13 @@ local RAR = {
 	Wondrous    = {c = rgb(255, 80, 90),   v = 1000, rank = 6},
 	Lost    = {c = rgb(150, 150, 170), v = 5000, rank = 7},
 }
+-- Level 1 Catch Book: 12 fish. Fill it to unlock the dive.
 local FISH = {
-	{"Guppy", "Plain", 30}, {"Anchovy", "Plain", 30}, {"Goby", "Plain", 28},
-	{"Tench", "Shiny", 16}, {"Wrasse", "Shiny", 14}, {"Blowfish", "Shiny", 12},
-	{"Trout", "Glowing", 7}, {"Marlin", "Glowing", 5}, {"Moon Jelly", "Glowing", 5},
-	{"Cuttlefish", "Dazzling", 2.5}, {"Lanternfish", "Dazzling", 2}, {"Stingray", "Dazzling", 1.5},
-	{"Sunfish", "Fabled", 0.8}, {"Colossal Squid", "Fabled", 0.6}, {"Reef Turtle", "Fabled", 0.5},
-	{"Tidecaller", "Wondrous", 0.2}, {"Deep Drake", "Wondrous", 0.1},
-	{"Star Opah", "Lost", 0.05},
+	{"Guppy", "Plain", 30}, {"Anchovy", "Plain", 28}, {"Goby", "Plain", 25},
+	{"Tench", "Shiny", 15}, {"Wrasse", "Shiny", 13}, {"Blowfish", "Shiny", 11},
+	{"Trout", "Glowing", 6}, {"Marlin", "Glowing", 5}, {"Moon Jelly", "Glowing", 4},
+	{"Cuttlefish", "Dazzling", 2.5}, {"Lanternfish", "Dazzling", 1.5},
+	{"Sunfish", "Fabled", 1},
 }
 local totalW = 0
 for _, f in ipairs(FISH) do totalW += f[3] end
@@ -205,13 +204,13 @@ local caught, busy, guis = {}, {}, {}
 local function luckOf(player)
 	local n = 0
 	for _ in pairs(caught[player] or {}) do n += 1 end
-	return RODS[player:GetAttribute("Rod")].luck * (1 + 0.1 * n), n
+	return RODS[player:GetAttribute("Rod")].luck, n
 end
 
 local function refreshPanel(player)
 	local g = guis[player]; if not g then return end
 	local luck, n = luckOf(player)
-	g.title.Text = string.format("CATCH BOOK  %d/%d   Bonus x%.1f", n, #FISH, luck)
+	g.title.Text = string.format("CATCH BOOK  %d/%d   Rod luck x%.1f", n, #FISH, luck)
 	for i, f in ipairs(FISH) do
 		local r = RAR[f[2]]
 		local odds = "1 in " .. tostring(math.floor(totalW / f[3] + 0.5))
@@ -304,7 +303,12 @@ fishPrompt.Triggered:Connect(function(player)
 		local new = not caught[player][f[1]]
 		caught[player][f[1]] = true
 		say(player, (new and "NEW! " or "") .. f[1] .. " (" .. f[2] .. ") $" .. r.v, r.c)
-		if new then refreshPanel(player) end
+		if new then
+			refreshPanel(player)
+			if select(2, luckOf(player)) == #FISH then
+				task.delay(3, say, player, "Catch Book full! Dive into the whirlpool", rgb(120, 220, 255))
+			end
+		end
 	end
 	busy[player] = nil
 end)
@@ -337,5 +341,28 @@ indexPrompt.Triggered:Connect(function(player)
 		refreshPanel(player)
 		task.delay(15, function() if g.gui.Parent then g.gui.Enabled = false end end)
 	end
+end)
+
+-- Go Deeper whirlpool (opens when the Catch Book is full) ---------
+local WP = CFrame.new(15, -0.4, -46)
+local whirl = part("Whirlpool", Vector3.new(0.4, 8, 8), WP.Position, rgb(90, 200, 255), Enum.Material.Neon, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+whirl.CanCollide, whirl.Transparency = false, 0.3
+label(whirl, "Go Deeper", 170, 3)
+local divePrompt = prompt(whirl, "Dive", "Go Deeper", 14)
+task.spawn(function()
+	local a = 0
+	while true do
+		a += 4
+		whirl.CFrame = WP * CFrame.Angles(0, math.rad(a), 0) * CFrame.Angles(0, 0, math.rad(90))
+		task.wait(0.03)
+	end
+end)
+divePrompt.Triggered:Connect(function(player)
+	local _, n = luckOf(player)
+	if n < #FISH then
+		say(player, "Fill your Catch Book first! (" .. n .. "/" .. #FISH .. ")", rgb(255, 120, 120))
+		return
+	end
+	say(player, "Book full! Kelp Maze comes next batch", rgb(120, 255, 140))
 end)
 ]]></ProtectedString></Properties></Item></roblox>
