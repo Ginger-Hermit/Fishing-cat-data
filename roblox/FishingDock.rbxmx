@@ -36,16 +36,16 @@ local RODS = {
 for _, o in ipairs(Lighting:GetChildren()) do
 	if o:IsA("Atmosphere") or o:IsA("PostEffect") then o:Destroy() end
 end
-Lighting.ClockTime = 17.6
-Lighting.Brightness = 2
-Lighting.Ambient = rgb(120, 90, 80)
-Lighting.OutdoorAmbient = rgb(170, 130, 110)
-Lighting.FogColor = rgb(255, 200, 160)
-Lighting.FogStart, Lighting.FogEnd = 200, 900
+Lighting.ClockTime = 16.5
+Lighting.Brightness = 2.5
+Lighting.Ambient = rgb(140, 130, 120)
+Lighting.OutdoorAmbient = rgb(150, 140, 130)
+Lighting.FogColor = rgb(200, 220, 240)
+Lighting.FogStart, Lighting.FogEnd = 400, 2000
 local atm = Instance.new("Atmosphere")
-atm.Density, atm.Color, atm.Decay, atm.Glare, atm.Haze = 0.3, rgb(255, 190, 150), rgb(255, 140, 100), 0.4, 1
+atm.Density, atm.Color, atm.Decay, atm.Glare, atm.Haze = 0.25, rgb(255, 225, 200), rgb(120, 170, 230), 0.2, 0.4
 atm.Parent = Lighting
-local cc = Instance.new("ColorCorrectionEffect"); cc.TintColor, cc.Saturation = rgb(255, 240, 225), 0.15; cc.Parent = Lighting
+local cc = Instance.new("ColorCorrectionEffect"); cc.TintColor, cc.Saturation = rgb(255, 250, 240), 0.1; cc.Parent = Lighting
 
 local world = Instance.new("Model"); world.Name = "World"; world.Parent = workspace
 local function part(name, size, pos, color, mat, shape, rot)
@@ -63,7 +63,7 @@ local function glow(p, range, bright)
 end
 local function label(parent, text, size, offset)
 	local b = Instance.new("BillboardGui")
-	b.Size, b.StudsOffset, b.AlwaysOnTop = UDim2.new(0, size, 0, 40), Vector3.new(0, offset, 0), true
+	b.Size, b.StudsOffset, b.AlwaysOnTop, b.MaxDistance = UDim2.new(0, size, 0, 40), Vector3.new(0, offset, 0), false, 60
 	b.Parent = parent
 	local t = Instance.new("TextLabel")
 	t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
@@ -86,14 +86,18 @@ local function prompt(parent, action, object, dist)
 	return pp
 end
 local old = workspace:FindFirstChild("Baseplate"); if old then old:Destroy() end
+for _, o in ipairs(workspace:GetDescendants()) do if o:IsA("SpawnLocation") then o:Destroy() end end
 
 -- Sea and beach
 local SAND, WOOD, DARK = rgb(240, 215, 160), rgb(150, 105, 65), rgb(95, 65, 40)
-part("Beach", Vector3.new(220, 12, 70), Vector3.new(0, -6, 45), SAND, Enum.Material.Sand)
-part("SeaFloor", Vector3.new(600, 2, 600), Vector3.new(0, -14, -150), rgb(200, 180, 130), Enum.Material.Sand)
 local T = workspace.Terrain
 T:FillBlock(CFrame.new(0, -7, -145), Vector3.new(600, 12, 310), Enum.Material.Water)
-T.WaterColor, T.WaterTransparency = rgb(60, 170, 200), 0.4
+T:FillBlock(CFrame.new(0, -16, -145), Vector3.new(600, 6, 310), Enum.Material.Sand) -- sea bed
+T:FillBlock(CFrame.new(0, -6, 60), Vector3.new(240, 12, 100), Enum.Material.Sand) -- beach
+for i = -6, 6 do T:FillBall(Vector3.new(i * 18, -9, 12 + math.random(-4, 4)), 9, Enum.Material.Sand) end -- soft shore
+for i = -5, 5 do T:FillBall(Vector3.new(i * 24, 4, 108), 22, Enum.Material.Grass) end -- hills behind
+for i = 1, 6 do T:FillBall(Vector3.new(math.random(-100, 100), -2, math.random(70, 90)), 6, Enum.Material.Grass) end
+T.WaterColor, T.WaterTransparency = rgb(40, 190, 210), 0.4
 T.WaterWaveSize, T.WaterWaveSpeed, T.WaterReflectance = 0.4, 10, 0.5
 
 -- Pier with shell string-lights
