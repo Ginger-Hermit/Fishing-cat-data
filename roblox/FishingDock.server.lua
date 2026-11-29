@@ -62,20 +62,24 @@ local function glow(p, range, bright)
 	local l = Instance.new("PointLight"); l.Range, l.Brightness, l.Color = range, bright, rgb(255, 210, 150); l.Parent = p
 end
 local function label(parent, text, size, offset)
-	local b = Instance.new("BillboardGui")
-	b.Size, b.StudsOffset, b.AlwaysOnTop, b.MaxDistance = UDim2.new(0, size, 0, 40), Vector3.new(0, offset, 0), false, 60
-	b.Parent = parent
-	local t = Instance.new("TextLabel")
-	t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
-	t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, rgb(255, 255, 255), 0
-	t.Parent = b
+	local base = parent.Position + Vector3.new(0, 0, 3)
+	local post = part("SignPost", Vector3.new(0.4, offset, 0.4), base + Vector3.new(0, offset / 2 - 1, 0), rgb(95, 65, 40), Enum.Material.Wood)
+	local board = part("SignBoard", Vector3.new(math.max(4, #text * 0.55), 1.6, 0.3), base + Vector3.new(0, offset - 1, 0), rgb(170, 125, 80), Enum.Material.WoodPlanks)
+	post.CanCollide, board.CanCollide = false, false
+	for _, face in ipairs({Enum.NormalId.Front, Enum.NormalId.Back}) do
+		local g = Instance.new("SurfaceGui"); g.Face = face; g.Parent = board
+		local t = Instance.new("TextLabel")
+		t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
+		t.Font, t.TextColor3 = Enum.Font.Fondamento, rgb(60, 35, 15)
+		t.Parent = g
+	end
 end
 local function surfaceText(p, text, color)
 	for _, face in ipairs({Enum.NormalId.Back, Enum.NormalId.Front}) do
 		local g = Instance.new("SurfaceGui"); g.Face = face; g.Parent = p
 		local t = Instance.new("TextLabel")
 		t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
-		t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, color, 0
+		t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.Fondamento, color, 0
 		t.Parent = g
 	end
 end
@@ -219,7 +223,7 @@ local function refreshPanel(player)
 		local r = RAR[f[2]]
 		local odds = "1 in " .. tostring(math.floor(totalW / f[3] + 0.5))
 		local name = caught[player][f[1]] and f[1] or "???"
-		g.rows[i].Text = string.format('<font color="#%s">%s</font>  <font color="#aaaaaa">%s  %s</font>', r.c:ToHex(), name, odds, f[2])
+		g.rows[i].Text = string.format('<font color="#%s">%s</font>  <font color="#7a6040">%s  %s</font>', r.c:Lerp(rgb(0, 0, 0), 0.4):ToHex(), name, odds, f[2])
 	end
 end
 
@@ -227,13 +231,13 @@ local function makePanel(player)
 	local gui = Instance.new("ScreenGui"); gui.Name, gui.ResetOnSpawn, gui.Enabled = "IndexGui", false, false
 	local f = Instance.new("Frame")
 	f.Size, f.AnchorPoint, f.Position = UDim2.new(0, 340, 0, 430), Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0)
-	f.BackgroundColor3, f.BackgroundTransparency = rgb(40, 18, 25), 0.1
+	f.BackgroundColor3, f.BackgroundTransparency = rgb(240, 228, 195), 0
 	f.Parent = gui
 	Instance.new("UICorner", f).CornerRadius = UDim.new(0, 12)
-	local st = Instance.new("UIStroke", f); st.Color, st.Thickness = rgb(255, 150, 110), 2
+	local st = Instance.new("UIStroke", f); st.Color, st.Thickness = rgb(120, 85, 50), 3
 	local title = Instance.new("TextLabel")
 	title.Size, title.BackgroundTransparency, title.TextScaled = UDim2.new(1, 0, 0, 40), 1, true
-	title.Font, title.TextColor3 = Enum.Font.FredokaOne, rgb(255, 210, 80)
+	title.Font, title.TextColor3 = Enum.Font.Fondamento, rgb(90, 50, 20)
 	title.Parent = f
 	local sc = Instance.new("ScrollingFrame")
 	sc.Size, sc.Position, sc.BackgroundTransparency = UDim2.new(1, -10, 1, -50), UDim2.new(0, 5, 0, 45), 1
@@ -243,9 +247,9 @@ local function makePanel(player)
 	local rows = {}
 	for i = 1, #FISH do
 		local r = Instance.new("TextLabel")
-		r.Size, r.BackgroundColor3, r.BackgroundTransparency = UDim2.new(1, -8, 0, 32), rgb(30, 35, 60), 0.3
-		r.RichText, r.TextScaled, r.Font = true, true, Enum.Font.GothamBold
-		r.TextXAlignment, r.TextColor3 = Enum.TextXAlignment.Left, rgb(255, 255, 255)
+		r.Size, r.BackgroundColor3, r.BackgroundTransparency = UDim2.new(1, -8, 0, 32), rgb(225, 210, 170), 0.5
+		r.RichText, r.TextScaled, r.Font = true, true, Enum.Font.Fondamento
+		r.TextXAlignment, r.TextColor3 = Enum.TextXAlignment.Left, rgb(60, 35, 15)
 		r.Parent = sc
 		rows[i] = r
 	end
@@ -275,7 +279,7 @@ local function say(player, text, color)
 	b.Name, b.Size, b.StudsOffset, b.AlwaysOnTop = "Say", UDim2.new(0, 260, 0, 40), Vector3.new(0, 3, 0), true
 	local t = Instance.new("TextLabel")
 	t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
-	t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, color or rgb(255, 255, 255), 0
+	t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.Fondamento, color or rgb(255, 255, 255), 0
 	t.Parent = b; b.Parent = head
 	Debris:AddItem(b, 3)
 end
