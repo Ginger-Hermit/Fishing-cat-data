@@ -1,161 +1,340 @@
--- FISHING DOCK: one Script. Put it in ServerScriptService. Press Play.
+-- FISHING DOCK (cave look + Fish Index). One Script in ServerScriptService. Press Play.
+-- Delete GoofyMap from Studio: it doesn't fit the cave.
 local Players = game:GetService("Players")
+local Lighting = game:GetService("Lighting")
 local Debris = game:GetService("Debris")
+local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 
+-- Fish ---------------------------------------------------------------
+local RAR = {
+	Common    = {c = rgb(210, 210, 210), v = 5,    rank = 1},
+	Uncommon  = {c = rgb(110, 220, 110), v = 12,   rank = 2},
+	Rare      = {c = rgb(90, 160, 255),  v = 30,   rank = 3},
+	Epic      = {c = rgb(190, 110, 255), v = 90,   rank = 4},
+	Legendary = {c = rgb(255, 190, 60),  v = 300,  rank = 5},
+	Mythic    = {c = rgb(255, 80, 90),   v = 1000, rank = 6},
+	Secret    = {c = rgb(150, 150, 170), v = 5000, rank = 7},
+}
 local FISH = {
-	{name = "Sardine",        value = 5,   weight = 50},
-	{name = "Bass",           value = 12,  weight = 30},
-	{name = "Salmon",         value = 25,  weight = 14},
-	{name = "Golden Koi",     value = 80,  weight = 5},
-	{name = "Treasure Shark", value = 250, weight = 1},
+	{"Minnow", "Common", 30}, {"Sardine", "Common", 30}, {"Perch", "Common", 28},
+	{"Carp", "Uncommon", 16}, {"Clownfish", "Uncommon", 14}, {"Pufferfish", "Uncommon", 12},
+	{"Salmon", "Rare", 7}, {"Swordfish", "Rare", 5}, {"Jellyfish", "Rare", 5},
+	{"Octopus", "Epic", 2.5}, {"Anglerfish", "Epic", 2}, {"Manta Ray", "Epic", 1.5},
+	{"Whale Shark", "Legendary", 0.8}, {"Giant Squid", "Legendary", 0.6}, {"Sea Turtle", "Legendary", 0.5},
+	{"Kraken", "Mythic", 0.2}, {"Leviathan", "Mythic", 0.1},
+	{"Moon Fish", "Secret", 0.05},
 }
+local totalW = 0
+for _, f in ipairs(FISH) do totalW += f[3] end
+
 local RODS = {
-	{name = "Stick Rod",   wait = 5, luck = 1, price = 0},
-	{name = "Wood Rod",    wait = 4, luck = 2, price = 60},
-	{name = "Steel Rod",   wait = 3, luck = 3, price = 200},
-	{name = "Golden Rod",  wait = 2, luck = 5, price = 700},
+	{name = "Stick Rod",  wait = 5, luck = 1,   price = 0},
+	{name = "Wood Rod",   wait = 4, luck = 1.5, price = 80},
+	{name = "Steel Rod",  wait = 3, luck = 2.5, price = 300},
+	{name = "Golden Rod", wait = 2, luck = 4,   price = 1000},
 }
 
--- World -------------------------------------------------------------
-local function part(name, size, pos, color, material)
+-- Look ---------------------------------------------------------------
+for _, o in ipairs(Lighting:GetChildren()) do
+	if o:IsA("Sky") or o:IsA("Atmosphere") then o:Destroy() end
+end
+Lighting.ClockTime = 0
+Lighting.Brightness = 0.6
+Lighting.Ambient = rgb(40, 100, 110)
+Lighting.OutdoorAmbient = rgb(40, 100, 110)
+Lighting.FogColor = rgb(8, 45, 60)
+Lighting.FogStart, Lighting.FogEnd = 40, 220
+local atm = Instance.new("Atmosphere"); atm.Density, atm.Color = 0.35, rgb(20, 120, 140); atm.Parent = Lighting
+local cc = Instance.new("ColorCorrectionEffect"); cc.TintColor, cc.Saturation = rgb(190, 255, 255), 0.2; cc.Parent = Lighting
+local bloom = Instance.new("BloomEffect"); bloom.Intensity, bloom.Threshold = 0.6, 1.2; bloom.Parent = Lighting
+
+local world = Instance.new("Model"); world.Name = "World"; world.Parent = workspace
+local function part(name, size, pos, color, mat, shape, rot)
 	local p = Instance.new("Part")
-	p.Name, p.Size, p.Position = name, size, pos
-	p.Color, p.Material = color, material or Enum.Material.Wood
-	p.Anchored = true
-	p.Parent = workspace
+	p.Name, p.Size, p.Color = name, size, color
+	p.Material = mat or Enum.Material.Slate
+	p.Shape = shape or Enum.PartType.Block
+	p.CFrame = CFrame.new(pos) * (rot or CFrame.new())
+	p.Anchored, p.TopSurface, p.BottomSurface = true, Enum.SurfaceType.Smooth, Enum.SurfaceType.Smooth
+	p.Parent = world
 	return p
 end
-
-local old = workspace:FindFirstChild("Baseplate")
-if old then old:Destroy() end
-
--- Real swimmable water (Terrain), with waves
-local T = workspace.Terrain
-T:FillBlock(CFrame.new(0, -4, 0), Vector3.new(400, 6, 400), Enum.Material.Water)
-T.WaterColor = Color3.fromRGB(30, 150, 190)
-T.WaterTransparency = 0.5
-T.WaterWaveSize = 0.35
-T.WaterWaveSpeed = 12
-T.WaterReflectance = 0.6
-part("SeaFloor", Vector3.new(400, 2, 400), Vector3.new(0, -8, 0), Color3.fromRGB(194, 178, 128), Enum.Material.Sand)
-
-for i = 0, 7 do -- dock planks
-	part("Plank", Vector3.new(10, 1, 6), Vector3.new(0, 0, -i * 6), Color3.fromRGB(139, 94, 60))
+local function glow(p, range, bright)
+	local l = Instance.new("PointLight"); l.Range, l.Brightness, l.Color = range, bright, rgb(120, 255, 255); l.Parent = p
 end
-for i = 0, 7 do
-	for _, x in ipairs({-4.5, 4.5}) do
-		part("Post", Vector3.new(1, 8, 1), Vector3.new(x, -3, -i * 6), Color3.fromRGB(90, 60, 40))
+local old = workspace:FindFirstChild("Baseplate"); if old then old:Destroy() end
+
+-- Cave room: ground around a pool
+local ROCK, FLOOR = rgb(20, 70, 80), rgb(40, 110, 110)
+part("GroundFront", Vector3.new(120, 10, 55), Vector3.new(0, -5, 32.5), FLOOR, Enum.Material.Cobblestone)
+part("GroundBack", Vector3.new(120, 10, 8), Vector3.new(0, -5, -56), FLOOR, Enum.Material.Cobblestone)
+part("GroundLeft", Vector3.new(35, 10, 57), Vector3.new(-42.5, -5, -23.5), FLOOR, Enum.Material.Cobblestone)
+part("GroundRight", Vector3.new(35, 10, 57), Vector3.new(42.5, -5, -23.5), FLOOR, Enum.Material.Cobblestone)
+part("PoolFloor", Vector3.new(50, 2, 57), Vector3.new(0, -8, -23.5), rgb(30, 90, 95), Enum.Material.Sand)
+part("WallBack", Vector3.new(128, 60, 4), Vector3.new(0, 20, -60), ROCK)
+part("WallFront", Vector3.new(128, 60, 4), Vector3.new(0, 20, 60), ROCK)
+part("WallLeft", Vector3.new(4, 60, 128), Vector3.new(-60, 20, 0), ROCK)
+part("WallRight", Vector3.new(4, 60, 128), Vector3.new(60, 20, 0), ROCK)
+part("Ceiling", Vector3.new(128, 4, 128), Vector3.new(0, 50, 0), ROCK)
+for i = 1, 14 do -- stalactites
+	local h = math.random(6, 14)
+	part("Stalactite", Vector3.new(h, 3, 3), Vector3.new(math.random(-50, 50), 48 - h / 2, math.random(-50, 50)), rgb(30, 90, 100),
+		Enum.Material.Slate, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+end
+
+local T = workspace.Terrain
+T:FillBlock(CFrame.new(0, -4, -23.5), Vector3.new(50, 7, 57), Enum.Material.Water)
+T.WaterColor, T.WaterTransparency = rgb(30, 150, 170), 0.6
+T.WaterWaveSize, T.WaterWaveSpeed, T.WaterReflectance = 0.25, 8, 0.3
+
+-- Pier with glowing lanterns and a fishing platform
+for i = 0, 6 do
+	part("Plank", Vector3.new(8, 1, 6), Vector3.new(0, -0.5, 3 - i * 6), rgb(120, 85, 55), Enum.Material.Wood)
+	if i % 2 == 0 then
+		for _, x in ipairs({-4.5, 4.5}) do
+			part("PierPost", Vector3.new(1, 9, 1), Vector3.new(x, -3.5, 3 - i * 6), rgb(70, 60, 40), Enum.Material.Wood)
+			local lamp = part("Lantern", Vector3.new(1.6, 1.6, 1.6), Vector3.new(x, 1.5, 3 - i * 6), rgb(80, 255, 255), Enum.Material.Neon, Enum.PartType.Ball)
+			glow(lamp, 16, 2)
+		end
 	end
 end
-part("Beach", Vector3.new(40, 1, 30), Vector3.new(0, 0, 21), Color3.fromRGB(230, 210, 150), Enum.Material.Sand)
+part("FishPlatform", Vector3.new(14, 1, 10), Vector3.new(0, -0.5, -39), rgb(90, 130, 125), Enum.Material.Slate)
+for _, e in ipairs({{14, 0.4, 0.4, 0, -44}, {14, 0.4, 0.4, 0, -34}, {0.4, 0.4, 10, -7, -39}, {0.4, 0.4, 10, 7, -39}}) do
+	part("Glow", Vector3.new(e[1], e[2], e[3]), Vector3.new(e[4], 0.1, e[5]), rgb(130, 255, 255), Enum.Material.Neon)
+end
 
-local spawn = Instance.new("SpawnLocation")
-spawn.Size, spawn.Position, spawn.Anchored = Vector3.new(6, 1, 6), Vector3.new(0, 1, 14), true
-spawn.Color, spawn.Neutral = Color3.fromRGB(255, 200, 80), true
-spawn.Parent = workspace
+-- Seaweed, lily pads, crates, boat
+local function seaweed(x, z, base)
+	local h = math.random(8, 16)
+	for s = 0, 2 do
+		part("Seaweed", Vector3.new(0.8, h / 3, 0.8), Vector3.new(x + s * 0.4, base + (s + 0.5) * h / 3, z), rgb(60, 170 + s * 20, 70),
+			Enum.Material.Grass, nil, CFrame.Angles(0, 0, math.rad(8 * (s + 1) * (x % 2 == 0 and 1 or -1))))
+	end
+end
+for i = 1, 10 do seaweed(math.random(-22, 22), math.random(-50, -10), -7) end
+for i = 1, 14 do seaweed(math.random(-56, 56), math.random(10, 56), 0) end
+for i = 1, 8 do
+	local x, z = math.random(-22, 22), math.random(-30, -8)
+	part("LilyPad", Vector3.new(0.3, 5, 5), Vector3.new(x, -0.4, z), rgb(60, 180, 90), Enum.Material.Grass, Enum.PartType.Cylinder, CFrame.Angles(0, 0, math.rad(90)))
+	part("Flower", Vector3.new(1.2, 1.2, 1.2), Vector3.new(x, 0.2, z), rgb(255, 150, 220), Enum.Material.SmoothPlastic, Enum.PartType.Ball)
+end
+part("Boat", Vector3.new(7, 2, 13), Vector3.new(-14, -0.6, -12), rgb(70, 90, 50), Enum.Material.Wood, Enum.PartType.Ball)
+part("Crate", Vector3.new(5, 5, 5), Vector3.new(-48, 2.5, 20), rgb(150, 115, 70), Enum.Material.Wood)
+part("Crate", Vector3.new(4, 4, 4), Vector3.new(-44, 2, 24), rgb(140, 105, 60), Enum.Material.Wood)
 
-local sky = Instance.new("Sky"); sky.Parent = game:GetService("Lighting")
+-- Jellyfish (float and bob)
+local jellies = {}
+for i = 1, 5 do
+	local m = Instance.new("Model"); m.Name = "Jelly"
+	local body = Instance.new("Part")
+	body.Shape, body.Size, body.Color, body.Material, body.Transparency = Enum.PartType.Ball, Vector3.new(7, 5, 7), rgb(160, 235, 255), Enum.Material.Neon, 0.35
+	body.Anchored, body.CanCollide = true, false; body.Parent = m
+	glow(body, 22, 2)
+	for k = 0, 3 do
+		local t = Instance.new("Part")
+		t.Size, t.Color, t.Material, t.Transparency = Vector3.new(0.5, 6, 0.5), rgb(160, 235, 255), Enum.Material.Neon, 0.5
+		t.CFrame = body.CFrame * CFrame.new(math.cos(k * 1.57) * 2, -5, math.sin(k * 1.57) * 2)
+		t.Anchored, t.CanCollide = true, false; t.Parent = m
+	end
+	m.PrimaryPart = body
+	m.Parent = world
+	jellies[i] = {m = m, x = -45 + i * 20, y = 14 + (i % 3) * 5, z = -10 - i * 6, ph = i}
+end
+task.spawn(function()
+	local t = 0
+	while true do
+		t += 0.03
+		for _, j in ipairs(jellies) do
+			j.m:PivotTo(CFrame.new(j.x + math.sin(t + j.ph) * 3, j.y + math.sin(t * 1.5 + j.ph) * 2, j.z))
+		end
+		task.wait(0.03)
+	end
+end)
 
-local function stand(name, pos, color, label, action, hold)
-	local p = part(name, Vector3.new(4, 5, 4), pos, color)
+-- Signs, stands, board ---------------------------------------------
+local function label(parent, text, size, offset)
 	local b = Instance.new("BillboardGui")
-	b.Size, b.StudsOffset, b.AlwaysOnTop = UDim2.new(0, 160, 0, 40), Vector3.new(0, 4, 0), true
-	b.Parent = p
+	b.Size, b.StudsOffset, b.AlwaysOnTop = UDim2.new(0, size, 0, 40), Vector3.new(0, offset, 0), true
+	b.Parent = parent
 	local t = Instance.new("TextLabel")
-	t.Size, t.BackgroundTransparency = UDim2.new(1, 0, 1, 0), 1
-	t.Text, t.TextScaled, t.Font = label, true, Enum.Font.FredokaOne
-	t.TextColor3, t.TextStrokeTransparency = Color3.new(1, 1, 1), 0
+	t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
+	t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, rgb(255, 255, 255), 0
 	t.Parent = b
+end
+local function surfaceText(p, text, color)
+	local g = Instance.new("SurfaceGui"); g.Face = Enum.NormalId.Back; g.Parent = p
+	local t = Instance.new("TextLabel")
+	t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
+	t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, color, 0
+	t.Parent = g
+end
+local title = part("Title", Vector3.new(44, 10, 1), Vector3.new(0, 34, -57.5), rgb(10, 35, 45), Enum.Material.SmoothPlastic)
+surfaceText(title, "FISHING DOCK", rgb(255, 255, 255))
+local board = part("IndexBoard", Vector3.new(26, 15, 1), Vector3.new(-30, 14, -57.5), rgb(15, 10, 35), Enum.Material.SmoothPlastic)
+surfaceText(board, "FISH INDEX", rgb(255, 210, 80))
+for _, e in ipairs({{26, 1, 0, 7.5}, {26, 1, 0, -7.5}}) do
+	part("BoardGlow", Vector3.new(e[1], 0.5, 1.2), Vector3.new(-30, 14 + e[4], -57.5), rgb(190, 130, 255), Enum.Material.Neon)
+end
+
+local function prompt(parent, action, object, dist)
 	local pp = Instance.new("ProximityPrompt")
-	pp.ActionText, pp.ObjectText, pp.HoldDuration = action, label, hold or 0
-	pp.MaxActivationDistance = 12
-	pp.RequiresLineOfSight = false
-	pp.Parent = p
+	pp.ActionText, pp.ObjectText, pp.MaxActivationDistance, pp.RequiresLineOfSight = action, object, dist or 12, false
+	pp.Parent = parent
 	return pp
 end
+local function stand(name, pos, color, text, action)
+	local p = part(name, Vector3.new(4, 5, 4), pos, color, Enum.Material.SmoothPlastic)
+	label(p, text, 170, 4)
+	return prompt(p, action, text)
+end
+local fishSpot = part("FishSpot", Vector3.new(3, 3, 3), Vector3.new(0, 1.5, -39), rgb(255, 255, 255))
+fishSpot.Transparency, fishSpot.CanCollide = 1, false
+label(fishSpot, "Fishing Spot", 170, 3)
+local fishPrompt = prompt(fishSpot, "Cast line", "Fishing Spot")
+local sellPrompt = stand("SellStand", Vector3.new(-14, 2.5, 22), rgb(220, 170, 40), "Sell Fish", "Sell all")
+local rodPrompt = stand("RodShop", Vector3.new(14, 2.5, 22), rgb(170, 70, 70), "Rod Shop", "Buy next rod")
+local indexPrompt = prompt(board, "Open / close", "Fish Index", 25)
 
-local fishPrompt = stand("FishSpot", Vector3.new(0, 3, -42), Color3.fromRGB(60, 160, 90), "Fishing Spot", "Cast line")
-local sellPrompt = stand("SellStand", Vector3.new(-10, 3, 16), Color3.fromRGB(220, 170, 40), "Sell Fish", "Sell all")
-local rodPrompt  = stand("RodShop", Vector3.new(10, 3, 16), Color3.fromRGB(170, 70, 70), "Rod Shop", "Buy next rod")
+local sp = Instance.new("SpawnLocation")
+sp.Size, sp.Position, sp.Anchored, sp.Neutral = Vector3.new(6, 1, 6), Vector3.new(0, 0.5, 40), true, true
+sp.Color = rgb(80, 255, 255); sp.Material = Enum.Material.Neon; sp.Parent = world
 
--- Player data -------------------------------------------------------
-local busy = {}
+-- Players / Index ----------------------------------------------------
+local caught, busy, guis = {}, {}, {}
 
-local function say(player, text, color)
-	local char = player.Character
-	local head = char and char:FindFirstChild("Head")
-	if not head then return end
-	local old = head:FindFirstChild("Say"); if old then old:Destroy() end
-	local b = Instance.new("BillboardGui")
-	b.Name, b.Size, b.StudsOffset, b.AlwaysOnTop = "Say", UDim2.new(0, 240, 0, 40), Vector3.new(0, 3, 0), true
-	local t = Instance.new("TextLabel")
-	t.Size, t.BackgroundTransparency, t.Text = UDim2.new(1, 0, 1, 0), 1, text
-	t.TextScaled, t.Font = true, Enum.Font.FredokaOne
-	t.TextColor3, t.TextStrokeTransparency = color or Color3.new(1, 1, 1), 0
-	t.Parent = b
-	b.Parent = head
-	Debris:AddItem(b, 3)
+local function luckOf(player)
+	local n = 0
+	for _ in pairs(caught[player] or {}) do n += 1 end
+	return RODS[player:GetAttribute("Rod")].luck * (1 + 0.1 * n), n
 end
 
-Players.PlayerAdded:Connect(function(player)
+local function refreshPanel(player)
+	local g = guis[player]; if not g then return end
+	local luck, n = luckOf(player)
+	g.title.Text = string.format("FISH INDEX  %d/%d   Luck x%.1f", n, #FISH, luck)
+	for i, f in ipairs(FISH) do
+		local r = RAR[f[2]]
+		local odds = "1 in " .. tostring(math.floor(totalW / f[3] + 0.5))
+		local name = caught[player][f[1]] and f[1] or "???"
+		g.rows[i].Text = string.format('<font color="#%s">%s</font>  <font color="#aaaaaa">%s  %s</font>', r.c:ToHex(), name, odds, f[2])
+	end
+end
+
+local function makePanel(player)
+	local gui = Instance.new("ScreenGui"); gui.Name, gui.ResetOnSpawn, gui.Enabled = "IndexGui", false, false
+	local f = Instance.new("Frame")
+	f.Size, f.AnchorPoint, f.Position = UDim2.new(0, 340, 0, 430), Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0)
+	f.BackgroundColor3, f.BackgroundTransparency = rgb(12, 20, 40), 0.1
+	f.Parent = gui
+	Instance.new("UICorner", f).CornerRadius = UDim.new(0, 12)
+	local st = Instance.new("UIStroke", f); st.Color, st.Thickness = rgb(190, 130, 255), 2
+	local title = Instance.new("TextLabel")
+	title.Size, title.BackgroundTransparency, title.TextScaled = UDim2.new(1, 0, 0, 40), 1, true
+	title.Font, title.TextColor3 = Enum.Font.FredokaOne, rgb(255, 210, 80)
+	title.Parent = f
+	local sc = Instance.new("ScrollingFrame")
+	sc.Size, sc.Position, sc.BackgroundTransparency = UDim2.new(1, -10, 1, -50), UDim2.new(0, 5, 0, 45), 1
+	sc.CanvasSize, sc.ScrollBarThickness = UDim2.new(0, 0, 0, #FISH * 34), 6
+	sc.Parent = f
+	local ll = Instance.new("UIListLayout"); ll.Padding = UDim.new(0, 2); ll.Parent = sc
+	local rows = {}
+	for i = 1, #FISH do
+		local r = Instance.new("TextLabel")
+		r.Size, r.BackgroundColor3, r.BackgroundTransparency = UDim2.new(1, -8, 0, 32), rgb(30, 35, 60), 0.3
+		r.RichText, r.TextScaled, r.Font = true, true, Enum.Font.GothamBold
+		r.TextXAlignment, r.TextColor3 = Enum.TextXAlignment.Left, rgb(255, 255, 255)
+		r.Parent = sc
+		rows[i] = r
+	end
+	gui.Parent = player:WaitForChild("PlayerGui")
+	guis[player] = {gui = gui, title = title, rows = rows}
+end
+
+local function setup(player)
+	caught[player] = {}
 	local ls = Instance.new("Folder"); ls.Name = "leaderstats"; ls.Parent = player
 	local coins = Instance.new("IntValue"); coins.Name = "Coins"; coins.Parent = ls
 	local fish = Instance.new("IntValue"); fish.Name = "Fish"; fish.Parent = ls
 	player:SetAttribute("Rod", 1)
 	player:SetAttribute("FishValue", 0)
-end)
+	makePanel(player)
+	refreshPanel(player)
+end
+Players.PlayerAdded:Connect(setup)
+for _, p in ipairs(Players:GetPlayers()) do task.spawn(setup, p) end
+Players.PlayerRemoving:Connect(function(p) caught[p], busy[p], guis[p] = nil, nil, nil end)
 
--- Fishing -----------------------------------------------------------
+local function say(player, text, color)
+	local head = player.Character and player.Character:FindFirstChild("Head")
+	if not head then return end
+	local o = head:FindFirstChild("Say"); if o then o:Destroy() end
+	local b = Instance.new("BillboardGui")
+	b.Name, b.Size, b.StudsOffset, b.AlwaysOnTop = "Say", UDim2.new(0, 260, 0, 40), Vector3.new(0, 3, 0), true
+	local t = Instance.new("TextLabel")
+	t.Size, t.BackgroundTransparency, t.Text, t.TextScaled = UDim2.new(1, 0, 1, 0), 1, text, true
+	t.Font, t.TextColor3, t.TextStrokeTransparency = Enum.Font.FredokaOne, color or rgb(255, 255, 255), 0
+	t.Parent = b; b.Parent = head
+	Debris:AddItem(b, 3)
+end
+
 local function rollFish(luck)
-	local pool, total = {}, 0
+	local w, total = {}, 0
 	for i, f in ipairs(FISH) do
-		local w = f.weight
-		if i >= 3 then w = w * luck end -- better rod = rarer fish more often
-		total += w
-		pool[i] = w
+		w[i] = f[3] * (RAR[f[2]].rank >= 3 and luck or 1)
+		total += w[i]
 	end
 	local r = math.random() * total
 	for i, f in ipairs(FISH) do
-		r -= pool[i]
+		r -= w[i]
 		if r <= 0 then return f end
 	end
 	return FISH[1]
 end
 
 fishPrompt.Triggered:Connect(function(player)
-	if busy[player] then return end
+	if busy[player] or not caught[player] then return end
 	busy[player] = true
-	local rod = RODS[player:GetAttribute("Rod")]
 	say(player, "Waiting for a bite...")
-	task.wait(rod.wait + math.random() * 2)
+	task.wait(RODS[player:GetAttribute("Rod")].wait + math.random() * 2)
 	if player.Parent then
-		local f = rollFish(rod.luck)
+		local f = rollFish((luckOf(player)))
+		local r = RAR[f[2]]
 		player.leaderstats.Fish.Value += 1
-		player:SetAttribute("FishValue", player:GetAttribute("FishValue") + f.value)
-		say(player, "Caught " .. f.name .. "! ($" .. f.value .. ")", Color3.fromRGB(255, 230, 90))
+		player:SetAttribute("FishValue", player:GetAttribute("FishValue") + r.v)
+		local new = not caught[player][f[1]]
+		caught[player][f[1]] = true
+		say(player, (new and "NEW! " or "") .. f[1] .. " (" .. f[2] .. ") $" .. r.v, r.c)
+		if new then refreshPanel(player) end
 	end
 	busy[player] = nil
 end)
 
 sellPrompt.Triggered:Connect(function(player)
 	local v = player:GetAttribute("FishValue")
-	if v <= 0 then say(player, "No fish to sell!", Color3.fromRGB(255, 120, 120)) return end
+	if not v or v <= 0 then say(player, "No fish to sell!", rgb(255, 120, 120)) return end
 	player.leaderstats.Coins.Value += v
 	player.leaderstats.Fish.Value = 0
 	player:SetAttribute("FishValue", 0)
-	say(player, "Sold for $" .. v, Color3.fromRGB(120, 255, 140))
+	say(player, "Sold for $" .. v, rgb(120, 255, 140))
 end)
 
 rodPrompt.Triggered:Connect(function(player)
 	local n = player:GetAttribute("Rod")
 	local nxt = RODS[n + 1]
-	if not nxt then say(player, "Best rod already!", Color3.fromRGB(255, 230, 90)) return end
+	if not nxt then say(player, "Best rod already!", rgb(255, 230, 90)) return end
 	local coins = player.leaderstats.Coins
-	if coins.Value < nxt.price then
-		say(player, nxt.name .. " costs $" .. nxt.price, Color3.fromRGB(255, 120, 120))
-		return
-	end
+	if coins.Value < nxt.price then say(player, nxt.name .. " costs $" .. nxt.price, rgb(255, 120, 120)) return end
 	coins.Value -= nxt.price
 	player:SetAttribute("Rod", n + 1)
-	say(player, "Got the " .. nxt.name .. "!", Color3.fromRGB(120, 255, 140))
+	refreshPanel(player)
+	say(player, "Got the " .. nxt.name .. "!", rgb(120, 255, 140))
+end)
+
+indexPrompt.Triggered:Connect(function(player)
+	local g = guis[player]; if not g then return end
+	g.gui.Enabled = not g.gui.Enabled
+	if g.gui.Enabled then
+		refreshPanel(player)
+		task.delay(15, function() if g.gui.Parent then g.gui.Enabled = false end end)
+	end
 end)
