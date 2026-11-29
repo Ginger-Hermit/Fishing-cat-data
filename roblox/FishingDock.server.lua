@@ -1,4 +1,4 @@
--- FISHING DOCK (cave look + Fish Index). One Script in ServerScriptService. Press Play.
+-- GLOWTIDE COVE (cave look + Fish Index). One Script in ServerScriptService. Press Play.
 -- Delete GoofyMap from Studio: it doesn't fit the cave.
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
@@ -7,22 +7,22 @@ local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 
 -- Fish ---------------------------------------------------------------
 local RAR = {
-	Common    = {c = rgb(210, 210, 210), v = 5,    rank = 1},
-	Uncommon  = {c = rgb(110, 220, 110), v = 12,   rank = 2},
-	Rare      = {c = rgb(90, 160, 255),  v = 30,   rank = 3},
-	Epic      = {c = rgb(190, 110, 255), v = 90,   rank = 4},
-	Legendary = {c = rgb(255, 190, 60),  v = 300,  rank = 5},
-	Mythic    = {c = rgb(255, 80, 90),   v = 1000, rank = 6},
-	Secret    = {c = rgb(150, 150, 170), v = 5000, rank = 7},
+	Plain    = {c = rgb(210, 210, 210), v = 5,    rank = 1},
+	Shiny  = {c = rgb(110, 220, 110), v = 12,   rank = 2},
+	Glowing      = {c = rgb(90, 160, 255),  v = 30,   rank = 3},
+	Dazzling      = {c = rgb(190, 110, 255), v = 90,   rank = 4},
+	Fabled = {c = rgb(255, 190, 60),  v = 300,  rank = 5},
+	Wondrous    = {c = rgb(255, 80, 90),   v = 1000, rank = 6},
+	Lost    = {c = rgb(150, 150, 170), v = 5000, rank = 7},
 }
 local FISH = {
-	{"Minnow", "Common", 30}, {"Sardine", "Common", 30}, {"Perch", "Common", 28},
-	{"Carp", "Uncommon", 16}, {"Clownfish", "Uncommon", 14}, {"Pufferfish", "Uncommon", 12},
-	{"Salmon", "Rare", 7}, {"Swordfish", "Rare", 5}, {"Jellyfish", "Rare", 5},
-	{"Octopus", "Epic", 2.5}, {"Anglerfish", "Epic", 2}, {"Manta Ray", "Epic", 1.5},
-	{"Whale Shark", "Legendary", 0.8}, {"Giant Squid", "Legendary", 0.6}, {"Sea Turtle", "Legendary", 0.5},
-	{"Kraken", "Mythic", 0.2}, {"Leviathan", "Mythic", 0.1},
-	{"Moon Fish", "Secret", 0.05},
+	{"Guppy", "Plain", 30}, {"Anchovy", "Plain", 30}, {"Goby", "Plain", 28},
+	{"Tench", "Shiny", 16}, {"Wrasse", "Shiny", 14}, {"Blowfish", "Shiny", 12},
+	{"Trout", "Glowing", 7}, {"Marlin", "Glowing", 5}, {"Moon Jelly", "Glowing", 5},
+	{"Cuttlefish", "Dazzling", 2.5}, {"Lanternfish", "Dazzling", 2}, {"Stingray", "Dazzling", 1.5},
+	{"Sunfish", "Fabled", 0.8}, {"Colossal Squid", "Fabled", 0.6}, {"Reef Turtle", "Fabled", 0.5},
+	{"Tidecaller", "Wondrous", 0.2}, {"Deep Drake", "Wondrous", 0.1},
+	{"Star Opah", "Lost", 0.05},
 }
 local totalW = 0
 for _, f in ipairs(FISH) do totalW += f[3] end
@@ -60,7 +60,7 @@ local function part(name, size, pos, color, mat, shape, rot)
 	return p
 end
 local function glow(p, range, bright)
-	local l = Instance.new("PointLight"); l.Range, l.Brightness, l.Color = range, bright, rgb(120, 255, 255); l.Parent = p
+	local l = Instance.new("PointLight"); l.Range, l.Brightness, l.Color = range, bright, rgb(255, 190, 100); l.Parent = p
 end
 local old = workspace:FindFirstChild("Baseplate"); if old then old:Destroy() end
 
@@ -93,14 +93,14 @@ for i = 0, 6 do
 	if i % 2 == 0 then
 		for _, x in ipairs({-4.5, 4.5}) do
 			part("PierPost", Vector3.new(1, 9, 1), Vector3.new(x, -3.5, 3 - i * 6), rgb(70, 60, 40), Enum.Material.Wood)
-			local lamp = part("Lantern", Vector3.new(1.6, 1.6, 1.6), Vector3.new(x, 1.5, 3 - i * 6), rgb(80, 255, 255), Enum.Material.Neon, Enum.PartType.Ball)
+			local lamp = part("Lantern", Vector3.new(1.6, 1.6, 1.6), Vector3.new(x, 1.5, 3 - i * 6), rgb(255, 190, 90), Enum.Material.Neon, Enum.PartType.Ball)
 			glow(lamp, 16, 2)
 		end
 	end
 end
 part("FishPlatform", Vector3.new(14, 1, 10), Vector3.new(0, -0.5, -39), rgb(90, 130, 125), Enum.Material.Slate)
 for _, e in ipairs({{14, 0.4, 0.4, 0, -44}, {14, 0.4, 0.4, 0, -34}, {0.4, 0.4, 10, -7, -39}, {0.4, 0.4, 10, 7, -39}}) do
-	part("Glow", Vector3.new(e[1], e[2], e[3]), Vector3.new(e[4], 0.1, e[5]), rgb(130, 255, 255), Enum.Material.Neon)
+	part("Glow", Vector3.new(e[1], e[2], e[3]), Vector3.new(e[4], 0.1, e[5]), rgb(255, 200, 120), Enum.Material.Neon)
 end
 
 -- Seaweed, lily pads, crates, boat
@@ -127,12 +127,12 @@ local jellies = {}
 for i = 1, 5 do
 	local m = Instance.new("Model"); m.Name = "Jelly"
 	local body = Instance.new("Part")
-	body.Shape, body.Size, body.Color, body.Material, body.Transparency = Enum.PartType.Ball, Vector3.new(7, 5, 7), rgb(160, 235, 255), Enum.Material.Neon, 0.35
+	body.Shape, body.Size, body.Color, body.Material, body.Transparency = Enum.PartType.Ball, Vector3.new(7, 5, 7), rgb(255, 170, 230), Enum.Material.Neon, 0.35
 	body.Anchored, body.CanCollide = true, false; body.Parent = m
 	glow(body, 22, 2)
 	for k = 0, 3 do
 		local t = Instance.new("Part")
-		t.Size, t.Color, t.Material, t.Transparency = Vector3.new(0.5, 6, 0.5), rgb(160, 235, 255), Enum.Material.Neon, 0.5
+		t.Size, t.Color, t.Material, t.Transparency = Vector3.new(0.5, 6, 0.5), rgb(255, 170, 230), Enum.Material.Neon, 0.5
 		t.CFrame = body.CFrame * CFrame.new(math.cos(k * 1.57) * 2, -5, math.sin(k * 1.57) * 2)
 		t.Anchored, t.CanCollide = true, false; t.Parent = m
 	end
@@ -169,11 +169,11 @@ local function surfaceText(p, text, color)
 	t.Parent = g
 end
 local title = part("Title", Vector3.new(44, 10, 1), Vector3.new(0, 34, -57.5), rgb(10, 35, 45), Enum.Material.SmoothPlastic)
-surfaceText(title, "FISHING DOCK", rgb(255, 255, 255))
-local board = part("IndexBoard", Vector3.new(26, 15, 1), Vector3.new(-30, 14, -57.5), rgb(15, 10, 35), Enum.Material.SmoothPlastic)
-surfaceText(board, "FISH INDEX", rgb(255, 210, 80))
+surfaceText(title, "GLOWTIDE COVE", rgb(255, 255, 255))
+local board = part("IndexBoard", Vector3.new(26, 15, 1), Vector3.new(-30, 14, -57.5), rgb(45, 15, 25), Enum.Material.SmoothPlastic)
+surfaceText(board, "CATCH BOOK", rgb(255, 210, 80))
 for _, e in ipairs({{26, 1, 0, 7.5}, {26, 1, 0, -7.5}}) do
-	part("BoardGlow", Vector3.new(e[1], 0.5, 1.2), Vector3.new(-30, 14 + e[4], -57.5), rgb(190, 130, 255), Enum.Material.Neon)
+	part("BoardGlow", Vector3.new(e[1], 0.5, 1.2), Vector3.new(-30, 14 + e[4], -57.5), rgb(255, 150, 110), Enum.Material.Neon)
 end
 
 local function prompt(parent, action, object, dist)
@@ -193,11 +193,11 @@ label(fishSpot, "Fishing Spot", 170, 3)
 local fishPrompt = prompt(fishSpot, "Cast line", "Fishing Spot")
 local sellPrompt = stand("SellStand", Vector3.new(-14, 2.5, 22), rgb(220, 170, 40), "Sell Fish", "Sell all")
 local rodPrompt = stand("RodShop", Vector3.new(14, 2.5, 22), rgb(170, 70, 70), "Rod Shop", "Buy next rod")
-local indexPrompt = prompt(board, "Open / close", "Fish Index", 25)
+local indexPrompt = prompt(board, "Open / close", "Catch Book", 25)
 
 local sp = Instance.new("SpawnLocation")
 sp.Size, sp.Position, sp.Anchored, sp.Neutral = Vector3.new(6, 1, 6), Vector3.new(0, 0.5, 40), true, true
-sp.Color = rgb(80, 255, 255); sp.Material = Enum.Material.Neon; sp.Parent = world
+sp.Color = rgb(255, 190, 90); sp.Material = Enum.Material.Neon; sp.Parent = world
 
 -- Players / Index ----------------------------------------------------
 local caught, busy, guis = {}, {}, {}
@@ -211,7 +211,7 @@ end
 local function refreshPanel(player)
 	local g = guis[player]; if not g then return end
 	local luck, n = luckOf(player)
-	g.title.Text = string.format("FISH INDEX  %d/%d   Luck x%.1f", n, #FISH, luck)
+	g.title.Text = string.format("CATCH BOOK  %d/%d   Bonus x%.1f", n, #FISH, luck)
 	for i, f in ipairs(FISH) do
 		local r = RAR[f[2]]
 		local odds = "1 in " .. tostring(math.floor(totalW / f[3] + 0.5))
@@ -224,10 +224,10 @@ local function makePanel(player)
 	local gui = Instance.new("ScreenGui"); gui.Name, gui.ResetOnSpawn, gui.Enabled = "IndexGui", false, false
 	local f = Instance.new("Frame")
 	f.Size, f.AnchorPoint, f.Position = UDim2.new(0, 340, 0, 430), Vector2.new(0.5, 0.5), UDim2.new(0.5, 0, 0.5, 0)
-	f.BackgroundColor3, f.BackgroundTransparency = rgb(12, 20, 40), 0.1
+	f.BackgroundColor3, f.BackgroundTransparency = rgb(40, 18, 25), 0.1
 	f.Parent = gui
 	Instance.new("UICorner", f).CornerRadius = UDim.new(0, 12)
-	local st = Instance.new("UIStroke", f); st.Color, st.Thickness = rgb(190, 130, 255), 2
+	local st = Instance.new("UIStroke", f); st.Color, st.Thickness = rgb(255, 150, 110), 2
 	local title = Instance.new("TextLabel")
 	title.Size, title.BackgroundTransparency, title.TextScaled = UDim2.new(1, 0, 0, 40), 1, true
 	title.Font, title.TextColor3 = Enum.Font.FredokaOne, rgb(255, 210, 80)
