@@ -29,8 +29,14 @@ end
 local old = workspace:FindFirstChild("Baseplate")
 if old then old:Destroy() end
 
-local water = part("Water", Vector3.new(400, 4, 400), Vector3.new(0, -3, 0), Color3.fromRGB(40, 120, 200), Enum.Material.Glass)
-water.Transparency = 0.4
+-- Real swimmable water (Terrain), with waves
+local T = workspace.Terrain
+T:FillBlock(CFrame.new(0, -4, 0), Vector3.new(400, 6, 400), Enum.Material.Water)
+T.WaterColor = Color3.fromRGB(30, 150, 190)
+T.WaterTransparency = 0.5
+T.WaterWaveSize = 0.35
+T.WaterWaveSpeed = 12
+T.WaterReflectance = 0.6
 part("SeaFloor", Vector3.new(400, 2, 400), Vector3.new(0, -8, 0), Color3.fromRGB(194, 178, 128), Enum.Material.Sand)
 
 for i = 0, 7 do -- dock planks
