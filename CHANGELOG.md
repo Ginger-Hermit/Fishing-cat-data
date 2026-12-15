@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.198] - 2026-12-15 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.197...v1.1.198)
+
+### Added
+
+- **Tip me tab** · A Tip me tab links to my Ko-fi page.
+
 ## [1.1.197] - 2026-11-28 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.196...v1.1.197)
 
 ### Fixed
