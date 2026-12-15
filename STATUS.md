@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 15 Dec 2026. Page version 1.1.198 Live at fishing-cat-data.pages.dev.
+Last updated: 15 Dec 2026. Page version 1.1.199 Live at fishing-cat-data.pages.dev.
 `tools/release.py` keeps the version and date up to date. Keep this file under 50 lines.
 
 ## What the page does
