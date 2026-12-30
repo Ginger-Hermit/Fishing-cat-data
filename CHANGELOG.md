@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.232] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.231...v1.1.232)
+
+### Fixed
+
+- **The preview shows the sheet's real tabs** · Under the list you now see Clan Members, Top 10, Points history and Help, the same as in the file
+
 ## [1.1.231] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.230...v1.1.231)
 
 ### Fixed
