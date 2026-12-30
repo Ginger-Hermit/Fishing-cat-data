@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.234] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.233...v1.1.234)
+
+### Added
+
+- **A tab icon and a robots file** · The browser tab and your phone's home screen get their own icon, and search engines get a proper robots file
+
 ## [1.1.233] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.232...v1.1.233)
 
 ### Fixed
