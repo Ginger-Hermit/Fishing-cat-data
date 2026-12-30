@@ -1,6 +1,6 @@
 # Status
 
-Last updated: 30 Dec 2026. Page version 1.1.200 Live at roblox-clan-tracker.pages.dev.
+Last updated: 30 Dec 2026. Page version 1.1.201 Live at roblox-clan-tracker.pages.dev.
 `tools/release.py` keeps the version and date up to date. Keep this file under 50 lines.
 
 ## What the page does
