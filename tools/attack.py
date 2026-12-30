@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Break-test helper for the Discord and Excel parts. Pretend Discord, no real network, about 15 seconds.
 Run all:   python3 -I tools/attack.py
-Narrow:    python3 -I tools/attack.py post        (groups: ping post excel secrets names role tamper)
+Narrow:    python3 -I tools/attack.py post        (groups: ping post excel secrets names role tamper gsheet own list ...)
 Prints one line per check and a one-line verdict, so the output stays tiny.
 To add a check: write one chk(...) call inside a group below."""
 import os, sys, json
@@ -227,7 +227,21 @@ def g_canary(pg):
     pg.evaluate("()=>{document.getElementById('key').value='';hookNow=''}")
 
 def g_gsheet(pg):
-    pg.route("https://www.googleapis.com/**", lambda r: r.fulfill(status=200, headers=CORS, content_type="application/json", body='{"id":"sheetid1234567","email":"a@b.c"}'))
+    g = {"n": 0, "names": {}, "calls": []}
+    def google(r): # a pretend Google Drive: each new sheet gets its own ID, and remembers its name
+        m, u = r.request.method, r.request.url
+        if m == "OPTIONS": return r.fulfill(status=204, headers=CORS)
+        g["calls"].append(m + " " + u); sid = u.split("/files/")[1].split("?")[0].split("/")[0] if "/files/" in u else ""; d = {"email": "a@b.c"}
+        if "/upload/" in u:
+            if m == "POST": g["n"] += 1; sid = "sheetid123456" + str(6 + g["n"])
+            g["names"][sid] = 1; d = {"id": sid}
+        elif "fields=name" in u: d = {"name": "Test - 1 Dec 2026"}
+        r.fulfill(status=200, headers=CORS, content_type="application/json", body=json.dumps(d))
+    pg.route("https://www.googleapis.com/**", google)
+    def post(clan, link=None):
+        fresh(pg); g["calls"].clear()
+        pg.evaluate("([c,l])=>{const r=[{name:'Ann'+c,points:'100'},{name:'Bo'+c,points:'50'}];pv={rows:r,orig:r.map(x=>({...x})),p:{clan:c,cols:[]},shown:[]};if(l!==null)document.getElementById('sheetlink').value=l;document.getElementById('msg').textContent=''}", [clan, link])
+        pg.evaluate("pvPost()"); return json.dumps(st["bodies"])
     pg.evaluate("localStorage.clear()"); pg.evaluate("sessionStorage.setItem('fcd_gtok', JSON.stringify({t:'fake',e:Date.now()+600000}))"); pg.reload(); pg.wait_for_timeout(400)
     chk("Google sign-in survives a refresh", "Connected" in pg.evaluate("document.getElementById('gmsg2').textContent"))
     pg.evaluate("sessionStorage.setItem('fcd_gtok', JSON.stringify({t:'old',e:Date.now()-5}))"); pg.reload(); pg.wait_for_timeout(400)
@@ -241,6 +255,57 @@ def g_gsheet(pg):
     sent = json.dumps(st["bodies"])
     chk("clan post has the Google sheet link", "docs.google.com/spreadsheets/d/sheetid1234567" in sent, sent[:160])
     chk("Google token not sent to Discord", "fake" not in sent.replace("fakekey", ""))
+    s2 = post("Other")
+    chk("another clan gets its own Google sheet", "sheetid1234568" in s2 and "sheetid1234567" not in s2, s2[:160])
+    chk("the first clan's sheet is left alone", not any("sheetid1234567" in c for c in g["calls"]), g["calls"])
+    s3 = post("Test")
+    chk("the first clan keeps its sheet", "sheetid1234567" in s3 and g["n"] == 2, (g["n"], s3[:120]))
+    s4 = post("Test", "https://docs.google.com/spreadsheets/d/MYOWNSHEET123/edit")
+    chk("your own Google link is posted and kept", "MYOWNSHEET123" in s4 and not g["calls"] and "MYOWNSHEET123" in pg.evaluate("document.getElementById('sheetlink').value"), (g["calls"], s4[:120]))
+    chk("no nagging about a sheet link", pg.evaluate("document.getElementById('msg').textContent") == "Posted to Discord.", pg.evaluate("document.getElementById('msg').textContent"))
+    fresh(pg); g["calls"].clear()
+    r = pg.evaluate("async()=>{let n=[];const C=navigator.canShare,S=navigator.share;navigator.canShare=()=>true;navigator.share=async d=>{n=d.files.map(f=>f.name)};const m=document.getElementById('msg'),bad=[];const o=new MutationObserver(()=>{if(/err/.test(m.className))bad.push(m.textContent)});o.observe(m,{childList:true,attributes:true});await pvShare();o.disconnect();navigator.canShare=C;navigator.share=S;return [n.length,/png$/.test(n[0]),m.textContent,bad]}")
+    chk("Share: only the picture, nothing to Google or Discord", r == [1, True, "Shared.", []] and not g["calls"] and not st["bodies"], (r, g["calls"]))
+    pg.evaluate("()=>{fcdGoogleOut()}"); s5 = post("Third", "https://docs.google.com/spreadsheets/d/sheetid1234567/edit")
+    chk("signed out: another clan's sheet link is never posted", "docs.google.com" not in s5, s5[:160])
+    pg.evaluate("localStorage.clear();sessionStorage.clear()"); pg.reload(); pg.wait_for_timeout(300)
+
+PNG = bytes.fromhex("89504e470d0a1a0a0000000d4948445200000001000000010802000000907753de0000000c4944415408d763f8cfc0000003010100c9fe92ef0000000049454e44ae426082")
+def g_own(pg): # My own files: every picture goes, and the page says what can't
+    pg.evaluate("u=>{hookNow=u;document.getElementById('hookxlsx').checked=false}", URL)
+    f = lambda n, t="image/png", size=0: {"name": n, "mimeType": t, "buffer": PNG + b"0" * size}
+    def post(files):
+        fresh(pg); pg.set_input_files("#shfile", files); pg.evaluate("()=>{document.getElementById('hookmsg').textContent='';document.getElementById('shpost').click()}")
+        pg.wait_for_function("/^Posted|Those|could|said/.test(document.getElementById('hookmsg').textContent)"); return st["bodies"][0].get("raw", "") if st["bodies"] else "", pg.evaluate("document.getElementById('hookmsg').textContent")
+    b, m = post([f("a.png"), f("b.png"), f("c.png"), f("d.pdf", "application/pdf")])
+    chk("three pictures: all three are posted", all('filename="%s.png"' % x in b for x in "abc"), b[:160]); chk("the page says which file was not posted", m == "Posted. Not posted: d.pdf.", m)
+    b, m = post([f("p%d.png" % i) for i in range(12)])
+    chk("at most ten files in one post", b.count("filename=") == 10 and "p10.png, p11.png" in m, (b.count("filename="), m))
+    b, m = post([f("d.pdf", "application/pdf")]); chk("only a PDF: plain message, nothing posted", not st["bodies"] and "not an Excel sheet" in m, m)
+    pg.set_input_files("#shfile", []); pg.evaluate("()=>{document.getElementById('shclear').click()}")
+
+def g_list(pg): # the list you check: last sheet, other clans, refresh, one tap, typed names
+    LAST = """()=>{const d={name:"Loki - 20 Dec 2026.xlsx",entries:[["annie",100],["bobby",50],["cecil",20]]};localStorage.setItem("fcd_prev",JSON.stringify(d));}"""
+    pg.evaluate("localStorage.clear();sessionStorage.clear()"); pg.evaluate(LAST); pg.reload(); pg.wait_for_timeout(300)
+    new = lambda clan, names, shown=None: pg.evaluate("([c,n,s])=>{newList(n.map((x,i)=>({rank:i+1,name:x,role:'Member',points:String(200-i)})),{clan:c,game:'G',ranks:true,extra:''},s)}", [clan, names, shown])
+    state = lambda: pg.evaluate("()=>[!!localStorage.getItem('fcd_prev'),!!prevMap,pv.p.clan,!!document.querySelector('.offnote')]")
+    new("Clan", ["Annie", "Bobby", "Cecil"]); r = state(); chk("clan name not read, same players: last sheet used and kept", r == [True, True, "Loki", False], r)
+    new("Loki Clan", ["Annie", "Bobby", "Dave"]); r = state(); chk("clan name read differently: last sheet used and kept", r == [True, True, "Loki", False], r)
+    chk("Discord tab posts this list", pg.evaluate("document.querySelector('input[name=dcsrc]:checked').value") == "sheet")
+    new("Thor", ["Zed", "Yan", "Xi"]); r = state(); chk("another clan: last sheet left out but still saved", r == [True, False, "Thor", True], r)
+    pg.evaluate("document.querySelector('.offnote button').click()"); chk("Use it anyway brings it back", pg.evaluate("!!prevMap&&!document.querySelector('.offnote')"))
+    pg.evaluate("()=>{prevMap=null;prevName=''}"); new("Loki", ["Annie", "Bobby", "Cecil"]); pg.click("#t1")
+    cell = lambda l, r: '#preview input[aria-label="%s, row %d"]' % (l, r)
+    pg.click(cell("Username", 1)); pg.keyboard.press("Control+A"); pg.keyboard.type("Annette"); pg.click("#pvadd", delay=60); pg.wait_for_timeout(100)
+    chk("first tap after an edit works", pg.evaluate("[pv.rows.length,pv.rows[0].name]") == [4, "Annette"], pg.evaluate("[pv.rows.length,pv.rows[0].name]"))
+    pg.reload(); pg.wait_for_timeout(300); chk("a refresh keeps the list", pg.evaluate("pv&&[pv.rows.length,pv.rows[0].name]") == [4, "Annette"] and pg.is_visible("#preview"), pg.evaluate("!!pv"))
+    pg.evaluate("sessionStorage.setItem('fcd_list','{\"rows\":[1],\"orig\":7}')"); pg.reload(); pg.wait_for_timeout(300); chk("a damaged copy of the list is ignored", pg.evaluate("!pv"))
+    # preview = post
+    pg.evaluate("u=>{hookNow=u}", URL); new("Loki", ["Annie", "Bobby", "Cecil"]); fresh(pg); pg.evaluate("()=>{showTab('discord');document.getElementById('dcprev').open=true}")
+    pg.wait_for_function("document.querySelector('#dcprevbox img')&&/Average/.test(document.getElementById('dcprevbox').innerText)"); seen = pg.evaluate("document.getElementById('dcprevbox').innerText"); pg.evaluate("pvPost()")
+    body = next((b.get("content", "") for b in st["bodies"] if "What changed" in b.get("content", "")), ""); want = [l.lstrip("+- >") for l in body.split("\n") if "points" in l and "**" not in l]
+    chk("Discord preview shows what is posted", len(want) > 0 and all(l in seen for l in want) and "<t:" not in seen, (want, seen[:200]))
+    pg.evaluate("localStorage.clear();sessionStorage.clear()"); pg.reload(); pg.wait_for_timeout(300)
 
 def g_game(pg):
     js = """async([sel,reply,gx])=>{const A=ASKERS[provider()],C=collectPictures,I=images;
@@ -263,7 +328,7 @@ def g_game(pg):
         chk(name, g == game and x == extra, r)
     pg.evaluate("document.getElementById('gamesel').value=''")
 
-GROUPS = {"game": g_game, "ping": g_ping, "post": g_post, "down": g_down, "art": g_art, "box": g_box, "excel": g_excel, "secrets": g_secrets, "names": g_names, "role": g_role, "tamper": g_tamper, "links": g_links, "ai": g_ai, "xl": g_xl, "canary": g_canary, "gsheet": g_gsheet}
+GROUPS = {"game": g_game, "ping": g_ping, "post": g_post, "down": g_down, "art": g_art, "box": g_box, "excel": g_excel, "secrets": g_secrets, "names": g_names, "role": g_role, "tamper": g_tamper, "links": g_links, "ai": g_ai, "xl": g_xl, "canary": g_canary, "gsheet": g_gsheet, "own": g_own, "list": g_list}
 want = sys.argv[1:] or list(GROUPS)
 bad = [w for w in want if w not in GROUPS]
 if bad: sys.exit("Unknown group: %s. Use: %s" % (", ".join(bad), " ".join(GROUPS)))
