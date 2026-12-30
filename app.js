@@ -1,4 +1,4 @@
-// Patch note: If the clan name is read differently or not at all, your last sheet and its history stay; a different clan's sheet is only left out, with a Use it anyway button
+// Patch note: A sheet made on reset day after the reset no longer wipes the week before it, and the next Change counts from that sheet
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -93,9 +93,9 @@ document.getElementById("sizeBtns").onclick = (e) => { const v = e.target.datase
 document.getElementById("nosave").checked = lsGet("fcd_nosave") === "1";
 document.getElementById("nosave").onchange = () => { lsSet("fcd_nosave", document.getElementById("nosave").checked ? "1" : "0"); if (document.getElementById("nosave").checked) wipe("private"); renderSaved(); };
 document.getElementById("resetday").value = lsGet("fcd_reset") || "5";
-document.getElementById("resetday").onchange = () => { lsSet("fcd_reset", document.getElementById("resetday").value); renderSaved(); };
+document.getElementById("resetday").onchange = () => { lsSet("fcd_reset", document.getElementById("resetday").value); renderSaved(); rebase(); if (pv) pvDraw(); };
 document.getElementById("resethr").value = lsGet("fcd_resethr") || "0";
-document.getElementById("resethr").onchange = () => { lsSet("fcd_resethr", document.getElementById("resethr").value); renderSaved(); };
+document.getElementById("resethr").onchange = () => { lsSet("fcd_resethr", document.getElementById("resethr").value); renderSaved(); rebase(); if (pv) pvDraw(); };
 const resetHour = () => { const v = Number(lsGet("fcd_resethr") || 0); return v >= 0 && v <= 23 ? v : 0; };
 let readStamp = 0; // when the pictures were taken (newest file time); 0 = now
 const readNow = () => new Date(readStamp || Date.now());
@@ -106,7 +106,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.202";
+const BUILD = "1.1.203";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -490,12 +490,13 @@ function weekBase(map, base, today) {
 function readHistory(wb, ws, map, names) {
   const dv = (c) => { let v = c.value; if (v && typeof v === "object" && "result" in v) v = v.result; return v; };
   const day = (d) => Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate());
+  const at = (d) => Math.round(d.getTime() / 6e4) * 6e4; // keeps the time of the read, so a reset time later in the day is respected
   let dates = [], players = new Map(), season = [], crank = [];
   const hs = wb.getWorksheet("Points history");
   if (hs) {
     // New layout (13 Nov): #, Player, This week, Change, then one column per read, one row per player.
     if (String(dv(hs.getCell(3, 2))).trim() === "Player") {
-      for (let c = 5; c <= Math.min(hs.columnCount, 400); c++) { const v = dv(hs.getCell(3, c)); if (v instanceof Date) dates.push(day(v)); else break; }
+      for (let c = 5; c <= Math.min(hs.columnCount, 400); c++) { const v = dv(hs.getCell(3, c)); if (v instanceof Date) dates.push(at(v)); else break; }
       for (let r = 4; dates.length && r <= Math.min(hs.rowCount, 5000); r++) {
         const name = dv(hs.getCell(r, 2));
         const sv = () => dates.map((_, i) => { const v = dv(hs.getCell(r, 5 + i)); return typeof v === "number" ? v : null; });
@@ -589,18 +590,18 @@ function fixNames(prev, rows) {
 function weekStart(d, R) { const s = d - (typeof resetHour === "function" ? resetHour() : 0) * 36e5, day = s - (((s % 864e5) + 864e5) % 864e5); return day - ((new Date(day).getUTCDay() - R + 7) % 7) * 864e5; }
 function colL(n) { let t = ""; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; }
 
-// Adds today's run to the earlier history (same day twice = replace that column).
+// Adds this run to the earlier history, with its time (same day twice = replace that column, unless the points were reset in between).
 function mergeHist(prev, rows, R = 5, p) {
   p = p || 0;
   const n = readNow(), today = Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()), nowT = today + (n.getHours() * 60 + n.getMinutes()) * 6e4;
   // An earlier sheet with no history (old sheet, or one saved before this update) becomes the first column.
-  const h = prev && (prev.hist || { dates: [today], players: [...prev].map(([k, v]) => [k, { name: k, vals: [v] }]) });
+  const h = prev && (prev.hist || { dates: [nowT], players: [...prev].map(([k, v]) => [k, { name: k, vals: [v] }]) });
   const dates = h ? h.dates.slice() : [];
   const pl = new Map(h ? h.players.map(([k, e]) => [k, { name: e.name, vals: e.vals.slice(), start: e.start || null }]) : []);
   const pad = (a) => dates.map((_, i) => (a && typeof a[i] === "number" ? a[i] : null)), sea = pad(h && h.season), crk = pad(h && h.crank);
   let col = dates.length - 1;
-  if (col > 0 && dates[col] === today) pl.forEach((e) => { e.vals[col] = null; });
-  else { dates.push(today); col = dates.length - 1; pl.forEach((e) => e.vals.push(null)); sea.push(null); crk.push(null); }
+  if (col > 0 && dates[col] >= today && dates[col] < today + 864e5 && weekStart(dates[col], R) === weekStart(nowT, R)) { dates[col] = nowT; pl.forEach((e) => { e.vals[col] = null; }); }
+  else { dates.push(nowT); col = dates.length - 1; pl.forEach((e) => e.vals.push(null)); sea.push(null); crk.push(null); }
   sea[col] = p.season ? parsePoints(p.season) : null; crk[col] = p.crank && /^\d+$/.test(p.crank) ? +p.crank : null;
   rows.forEach((r) => {
     const num = parsePoints(r.points);
@@ -626,7 +627,7 @@ function mergeHist(prev, rows, R = 5, p) {
     const fi = idx.length ? idx[0] : 0, li = idx.length ? idx[idx.length - 1] : 0;
     const first = e.start ? e.start[1] : null, last = e.vals[li];
     return { name: e.name, vals: e.vals, fi, li, first, last, since: e.start ? e.start[0] : dates[fi], gained: first === null ? 0 : last - first, here: e.vals[N - 1] !== null };
-  }).filter((e) => e.first !== null && e.last !== null && (e.here || dates[N - 1] - dates[e.li] <= 14 * 864e5)); // members who left stay greyed for 2 weeks, then drop
+  }).filter((e) => e.first !== null && e.last !== null && (e.here || Math.floor(dates[N - 1] / 864e5) - Math.floor(dates[e.li] / 864e5) <= 14)); // members who left stay greyed for 2 weeks, then drop
   list.sort((a, b) => (b.here - a.here) || (b.last - a.last));
   return { dates, list, season: sea, crank: crk };
 }
@@ -640,7 +641,7 @@ function sameRunBase(prev, rows) {
   if (weekStart(hh.dates[col], R) < weekStart(hh.dates[col + 1], R)) return prev; // day before was last week: points reset since
   hh.players.forEach(([k, e]) => { if (e && typeof e.vals[col] === "number") m2.set(k, e.vals[col]); });
   if (!m2.size) return prev;
-  clog("Same points as last sheet, so comparing with " + new Date(hh.dates[col]).toDateString() + ".");
+  clog("Same points as last sheet, so comparing with " + new Date(hh.dates[col]).toUTCString().slice(0, 16) + ".");
   m2.hist = hh; return m2;
 }
 // Depth Incremental shows 1030 as 1.03K like the game does (cells keep the real number).
@@ -1009,9 +1010,11 @@ $("prevfile").onchange = async (e) => {
 let pendingPrev = null;
 async function keepMade(buf, name) {
   try { await loadExcel(); const m = await readPrevious(window.ExcelJS, buf); pendingPrev = { m, name };
-    if (lsGet("fcd_keepprev") !== "0") lsSet("fcd_prev", JSON.stringify({ name, entries: [...(m.full || m)], hist: m.hist }));
-    clog("Kept this sheet as your last sheet for next time (" + (m.full || m).size + " members)."); } catch (e) { clog("Could not keep this sheet as the last one: " + (e && e.message)); }
+    if (lsGet("fcd_keepprev") !== "0") lsSet("fcd_prev", JSON.stringify({ name, entries: [...(m.raw || m.full || m)], hist: m.hist }));
+    clog("Kept this sheet as your last sheet for next time (" + m.size + " members)."); } catch (e) { clog("Could not keep this sheet as the last one: " + (e && e.message)); }
 }
+// The read time or the reset day changed: pick what Change counts from again
+const rebase = () => { if (prevMap) { prevMap = dayBase(prevMap.raw || prevMap.full || prevMap); showPrev(); } };
 // Earlier sheet from a different clan (its file name starts with the clan): leave it out of this list so histories don't mix. It stays saved.
 // Mostly the same players = the same clan, only its name was read differently or not at all: keep the history and the earlier name.
 let prevOff = null;
@@ -1112,7 +1115,7 @@ if (DEV && location.protocol.startsWith("http")) {
 }
 const devReply = (text) => { if (DEV) clog("Developer, raw AI reply:\n" + String(text).slice(0, 20000), true); };
 async function collectPictures(images) {
-  const pics = [], ft = Math.max(0, ...images.map((f) => Number(f.lastModified) || 0)); readStamp = ft > 0 && ft <= Date.now() ? ft : 0; if (prevMap && prevMap.raw) { prevMap = dayBase(prevMap.raw); showPrev(); }
+  const pics = [], ft = Math.max(0, ...images.map((f) => Number(f.lastModified) || 0)); readStamp = ft > 0 && ft <= Date.now() ? ft : 0; rebase();
   for (const f of images) {
     if (!picCache.has(f)) picCache.set(f, f.type.startsWith("video/") ? await videoFrames(f) : [await toPic(f)]);
     pics.push(...picCache.get(f));
@@ -1523,7 +1526,7 @@ function sameDayFix(sh) {
   const h = sh.hist; if (!h || h.dates.length < 2 || sh.items.some((r) => r.b === null || r.b !== r.n)) return sh;
   const k = h.dates.length - 2, R = resetDay(); if (weekStart(h.dates[k], R) < weekStart(h.dates[k + 1], R)) return sh;
   const m = new Map(h.list.map((e) => [e.name.toLowerCase(), e.vals[k]]));
-  clog("Same points as last run, so comparing with " + new Date(h.dates[k]).toDateString() + ".");
+  clog("Same points as last run, so comparing with " + new Date(h.dates[k]).toUTCString().slice(0, 16) + ".");
   return { ...sh, any: true, items: sh.items.map((r) => { const v = m.get(r.name.toLowerCase()); return { ...r, b: typeof v === "number" ? v : null }; }) };
 }
 async function fileParts(xf, pf) {

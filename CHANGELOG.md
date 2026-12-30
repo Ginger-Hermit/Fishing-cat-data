@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.203] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.202...v1.1.203)
+
+### Fixed
+
+- **Reset times other than 12am keep last week's scores** · A sheet made on reset day after the reset no longer wipes the week before it, and the next Change counts from that sheet
+
 ## [1.1.202] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.201...v1.1.202)
 
 ### Fixed
