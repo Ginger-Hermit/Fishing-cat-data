@@ -36,7 +36,7 @@ Web page: reads Roblox clan screenshots or video (any Roblox game) with an AI an
 |---|---|
 | AI companies, models, requests | `const PROVIDERS`, `const ASKERS`, `function postJson` |
 | Prompts, auto game/clan read | `function buildPrompt`, `SETUP_PROMPT`, `pickProfile` |
-| Pictures, video stills | `toPic`, `collectPictures`, `videoFrames`, `samePic` (must notice small changes) |
+| Pictures, video stills | `toPic`, `collectPictures`, `videoFrames`, `picMove` (must notice small changes) |
 | Rows from AI reply | `parseRows`, `parsePoints` |
 | Clan Excel (`readPrevious` to end of `buildWorkbook`) | `buildWorkbook`, history: `readHistory`, `mergeHist`, `fixNames` |
 | Check-your-list tables | `xlTable`, `pvDraw`, `bpDraw`, `pvDownload`, `bpDownload` |

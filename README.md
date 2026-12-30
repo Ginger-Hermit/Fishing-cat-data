@@ -57,7 +57,7 @@ flowchart LR
 <details>
 <summary><b>All features</b></summary>
 
-- Screenshots (PNG, JPEG, WebP) or video (MP4, MOV, WEBM). From a video the page looks about 4 times a second and keeps the pictures where the list moved (up to 24), right in your browser.
+- Screenshots (PNG, JPEG, WebP) or video (MP4, MOV, WEBM). From a video the page looks several times a second where the list moves and keeps up to 24 pictures, right in your browser.
 - Remembers your last sheet on this device so you don't have to pick it again (names and points only). Tap **Remove** to forget it.
 - Themes (Auto, Light, Dark, Ocean, Forest, Berry) and **Large text**, in the **Settings** tab.
 - A GitHub link on the Home tab, where this guide lives.
@@ -79,7 +79,7 @@ flowchart LR
 ## Known limits
 > [!WARNING]
 > - A real run of the **Clan name** box is not tested yet.
-> - A long video skips more of the list, so keep videos short or use screenshots. Rows cut off at the top or bottom edge are skipped.
+> - A very long scroll (over about 40 seconds) can skip rows, so keep videos to just the scroll. Rows cut off at the top or bottom edge are skipped.
 > - The AI reads the names and points, so check any `?` or odd spelling by hand.
 > - Rate limits and other AI errors show as a general "The AI said no" message.
 > - Not tested with screen readers or keyboard-only use.

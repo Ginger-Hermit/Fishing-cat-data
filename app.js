@@ -1,4 +1,4 @@
-// Patch note: Settings, Points reset day has Never, for games where points just keep adding up
+// Patch note: Waiting before you scroll no longer costs members: the page looks closest where the list moves, always checks the very start and end, and tells you if a long video may have gaps
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.207";
+const BUILD = "1.1.208";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -245,10 +245,10 @@ function addFiles(fileList) {
 
 // Tiny 192x108 copy (small enough to be quick, big enough to see a few rows scroll in a small clan panel) of a picture, used to tell if two pictures are nearly the same.
 function tinyPix(src) { const c = document.createElement("canvas"); c.width = 192; c.height = 108; const x = c.getContext("2d"); x.drawImage(src, 0, 0, 192, 108); return x.getImageData(0, 0, 192, 108).data; }
-// Same picture = almost no pixel changed a lot. (A scrolling list only changes a small patch, so an average over the whole screen would call it "same".)
-function samePic(a, b) { if (!a || !b) return false; let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return n < 6; }
+// How many pixels changed a lot between two pictures; under 6 = the same picture. (A scrolling list only changes a small patch, so an average over the whole screen would call it "same".)
+function picMove(a, b) { let n = 0; for (let i = 0; i < a.length; i += 4) if (Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]) > 60) n++; return Math.min(n, 250); } // 250 is what a small list scrolling gives, so it counts as much as a full screen
 
-// Pull still frames from a video in the browser: looks about 8 times a second (up to 60 looks), keeps the ones that changed, at most 24 spread over the whole video.
+// Pull still frames from a video in the browser: up to 60 looks from start to end, then up to 36 more where the picture moved most (so waiting before the scroll costs little). Keeps the ones that changed, at most 24, closest together where it moved.
 function videoFrames(file) {
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
@@ -266,20 +266,36 @@ function videoFrames(file) {
         const canvas = document.createElement("canvas");
         canvas.width = Math.round(v.videoWidth * scale);
         canvas.height = Math.round(v.videoHeight * scale);
-        const ctx = canvas.getContext("2d");
-        const out = []; let last = null;
-        for (let i = 0; i < n; i++) {
+        const ctx = canvas.getContext("2d"), looks = [];
+        let last = null;
+        const look = async (t, at) => { // one look, put in its place in the list; "move" = how much changed since the look before it, "w" = its share when the pictures are picked
           const seeked = new Promise((ok, bad) => { v.onseeked = ok; setTimeout(() => bad(new Error("This video got stuck while reading. Try an MP4 recording, or use screenshots.")), 8000); });
-          v.currentTime = ((i + 0.5) * d) / n;
+          v.currentTime = t;
           await seeked;
           ctx.drawImage(v, 0, 0, canvas.width, canvas.height);
-          const tp = tinyPix(canvas);
-          if (samePic(last, tp)) continue;
-          last = tp;
-          out.push({ type: "image/jpeg", data: canvas.toDataURL("image/jpeg", 0.85).split(",")[1] });
+          const px = tinyPix(canvas), was = looks[at - 1], next = looks[at], move = was ? picMove(was.px, px) : 0, x = { t, px, move, w: move, data: "" }, ref = next ? was : last;
+          if (!ref || picMove(ref.px, px) >= 6) { x.data = canvas.toDataURL("image/jpeg", 0.85).split(",")[1]; if (!next) last = x; }
+          if (next) { next.move = picMove(px, next.px); if (next.move < 6 && x.data) next.data = ""; const both = move + next.move || 1; x.w = next.w * move / both; next.w *= next.move / both; }
+          looks.splice(at, 0, x);
+        };
+        const edge = Math.min(0.05, d / n / 2); // the first and last moment hold the top and the bottom of the list
+        for (let i = 0; i < n; i++) await look(edge + i * (d - 2 * edge) / (n - 1), i);
+        for (let k = 0; k < 36; k++) { // look again in the middle of the stretch that moved most
+          let best = 0, at = 0;
+          for (let i = 1; i < looks.length; i++) { const s = looks[i].t - looks[i - 1].t; if (s > 0.3 && looks[i].move >= 6 && looks[i].move * s > best) { best = looks[i].move * s; at = i; } }
+          if (!at) break;
+          await look((looks[at - 1].t + looks[at].t) / 2, at);
         }
-        // Too many? Keep 24 spread over the whole video, so the end of the list is not lost.
-        resolve(out.length > 24 ? Array.from({ length: 24 }, (_, k) => out[Math.round(k * (out.length - 1) / 23)]) : out);
+        let sum = 0; looks.forEach((x) => { sum += x.w; x.sum = sum; });
+        const kept = looks.filter((x) => x.data); let out = kept;
+        if (kept.length > 24) { // too many? Keep 24, evenly spread over how much it moved
+          const pick = new Set(); for (let k = 0, i = 0; k < 24; k++) { while (i < kept.length - 1 && Math.abs(kept[i + 1].sum - sum * k / 23) <= Math.abs(kept[i].sum - sum * k / 23)) i++; pick.add(i); }
+          out = [...pick].map((i) => kept[i]);
+        }
+        clog("Video: " + d.toFixed(1) + "s, " + looks.length + " looks, " + kept.length + " different, " + out.length + " kept.");
+        const pics = out.map((x) => ({ type: "image/jpeg", data: x.data })), steps = out.slice(1).map((x, i) => x.t - out[i].t).sort((a, b) => a - b);
+        pics.gap = out.length < kept.length ? steps[steps.length >> 1] : 0; // usual seconds between two pictures, if some had to be left out
+        resolve(pics);
       } catch (e) { reject(e); } finally { URL.revokeObjectURL(url); }
     };
   });
@@ -1123,11 +1139,12 @@ if (DEV && location.protocol.startsWith("http")) {
   setInterval(() => { if (--next <= 0) look(); else show(); }, 1000); look();
 }
 const devReply = (text) => { if (DEV) clog("Developer, raw AI reply:\n" + String(text).slice(0, 20000), true); };
+let vidGap = 0;
 async function collectPictures(images) {
-  const pics = [], ft = Math.max(0, ...images.map((f) => Number(f.lastModified) || 0)); readStamp = ft > 0 && ft <= Date.now() ? ft : 0; rebase();
+  vidGap = 0; const pics = [], ft = Math.max(0, ...images.map((f) => Number(f.lastModified) || 0)); readStamp = ft > 0 && ft <= Date.now() ? ft : 0; rebase();
   for (const f of images) {
     if (!picCache.has(f)) picCache.set(f, f.type.startsWith("video/") ? await videoFrames(f) : [await toPic(f)]);
-    pics.push(...picCache.get(f));
+    const got = picCache.get(f); pics.push(...got); vidGap = Math.max(vidGap, got.gap || 0);
   }
   if (pics.length > 100) throw new Error("Too many pictures (" + pics.length + "). The most is 100. Use one video, or fewer screenshots.");
   try { const by = {}; pics.forEach((x) => { by[x.type] = by[x.type] || [0, 0]; by[x.type][0]++; by[x.type][1] += Math.round(x.data.length * 0.75 / 1024); }); clog("Ready to send: " + Object.keys(by).map((k) => by[k][0] + " x " + k + " (" + by[k][1] + " KB)").join(", ")); } catch (e) {}
@@ -1759,7 +1776,7 @@ $("go").onclick = async () => {
     if (countOff) clog("Count check: screen says " + shown + ", read " + rows.length + ".");
     if (rows.cut) clog("The AI reply was cut off or untidy; kept the complete rows.");
     prog.stop(true);
-    setMsg("Check your Roblox clan preview below, then tap Download sheet." + (rows.cut ? " The AI's reply was cut short, so some members may be missing. Try fewer pictures." : "") + (countOff ? " The screen says " + shown + " members, so some may be missing. Scroll slower and try again." : "") + (bad ? " Check " + bad + " row(s) marked ?." : "") + (order ? " Some ranks look out of order, so check the list." : ""));
+    setMsg("Check your Roblox clan preview below, then tap Download sheet." + (rows.cut ? " The AI's reply was cut short, so some members may be missing. Try fewer pictures." : "") + (countOff ? " The screen says " + shown + " members, so some may be missing. Scroll slower and try again." : "") + (bad ? " Check " + bad + " row(s) marked ?." : "") + (order ? " Some ranks look out of order, so check the list." : "") + (vidGap > 1.5 && !shown ? " Long video, so check nobody is missing. A recording of just the scroll works best." : ""));
   } catch (err) {
     clog("Stopped: " + why(err));
     prog.stop(false);
