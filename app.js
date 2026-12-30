@@ -1,4 +1,4 @@
-// Patch note: Posting with your own sheet link no longer tells you to connect Google
+// Patch note: If you paste a link to your own Google Sheet, the page posts that link and leaves it alone
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.216";
+const BUILD = "1.1.217";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1908,7 +1908,7 @@ document.querySelectorAll(".xlgal button").forEach(b => { b.onclick = () => { co
       if (okId(ids.get(key))) return link(ids.get(key)); // the box still held another clan's sheet
       box.value = ""; box.oninput(); return "";
     }
-    if (own && !/^https:\/\/docs\.google\.com\//.test(own)) return ""; // a OneDrive etc. link is yours; an old Google link is replaced by the synced sheet
+    if (own && !from) return ""; // your own link stays as it is; only a sheet this page made is filled again
     const XL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", H = { Authorization: "Bearer " + tok };
     const send = async (url, method, meta) => {
       const bd = "fcd" + state.length + Math.random().toString(36).slice(2), enc = new TextEncoder();
