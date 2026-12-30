@@ -1,4 +1,4 @@
-// Patch note: A sheet made on reset day after the reset no longer wipes the week before it, and the next Change counts from that sheet
+// Patch note: Share no longer puts your list on Google, and no longer flashes a red error before it says Shared
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -106,7 +106,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.203";
+const BUILD = "1.1.204";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1391,7 +1391,6 @@ $("hookkeep").onchange = () => { if (!$("hookkeep").checked) { try { localStorag
 $("hookpick").onchange = () => { hookRen = false; const v = $("hookpick").value, a = hooksGet(); if (v === "add") { hookAdd = true; hookNow = ""; try { localStorage.removeItem("fcd_hook"); } catch (e) {} $("hookbox").value = ""; hookDraw(); $("hookname").focus(); } else { hookAdd = false; setHook(a[+v].u); $("hookbox").value = a[+v].u; hookDraw(); } $("hookchk").textContent = ""; renderSaved(); dcGate(); if (pv) pvDraw(); };
 $("hookforget").onclick = () => { const u = hookGet(); hooksSave(hooksGet().filter((h) => h.u !== u)); setHook(""); $("hookbox").value = ""; $("hookchk").textContent = "Removed."; const a = hooksGet(); if (a.length) { setHook(a[0].u); $("hookbox").value = a[0].u; } hookDraw(); renderSaved(); dcGate(); if (pv) pvDraw(); };
 let postBusy = false;
-let shareMode = false, shareSaid = "";
 async function shareFiles(files) {
   const pics = files.filter((f) => f && /\.png$/i.test(f.name)).map((f) => new File([f.blob], f.name, { type: "image/png" }));
   if (!pics.length) return "No picture to share.";
@@ -1401,10 +1400,8 @@ async function shareFiles(files) {
   const a = document.createElement("a"), u = URL.createObjectURL(pics[0]); a.href = u; a.download = pics[0].name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000);
   return "Picture saved. Share it from your files.";
 }
-async function shareRun(fn, say) { if (shareMode) return; shareMode = true; shareSaid = ""; try { await fn(); } finally { shareMode = false; } if (shareSaid) say(shareSaid); }
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
 async function dcPost(t, files) {
-  if (shareMode) { shareSaid = await shareFiles(files); throw new Error(shareSaid); }
   if (postBusy) throw new Error("Already posting. Wait a moment.");
   postBusy = true;
   try {
@@ -1640,17 +1637,30 @@ async function pvPost() {
     setMsg("Posting to Discord...");
     await loadExcel();
     let file = null, txt = hookText(false);
-    if (window.ExcelJS) { const buf = await buildWorkbook(window.ExcelJS, rows, prevMap, Object.assign({}, pv.p, { reset: resetDay() }), todayText()).xlsx.writeBuffer(), fname = nameOf(pv.p) + ".xlsx"; if ($("hookxlsx").checked) file = { blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name: fname }; await keepMade(buf, fname); try { const gl = await window.fcdGoogleSync("clan", buf, fname); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); } try { txt = dcBreakdown(await readSheet(buf), (n) => Math.round(n).toLocaleString("en-US")); } catch (e) { clog("Breakdown skipped: " + why(e)); } }
+    if (window.ExcelJS) { const buf = await sheetBuf(rows, pv.p), fname = nameOf(pv.p) + ".xlsx"; if ($("hookxlsx").checked) file = { blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name: fname }; await keepMade(buf, fname); try { const gl = await window.fcdGoogleSync("clan", buf, fname); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); } try { txt = dcBreakdown(await readSheet(buf), (n) => Math.round(n).toLocaleString("en-US")); } catch (e) { clog("Breakdown skipped: " + why(e)); } }
     const pic = await clanPic(rows).catch((e) => { clog("Table picture skipped: " + why(e)); return null; });
     txt = withLink(txt); const sent = await dcPost(txt, [pic, file].filter(Boolean));
     setMsg(sent ? "Posted to Discord." + (window.fcdGoogleToken() ? "" : " No sheet link: tap Connect Google first.") : "Posted to Discord. The sheet file could not go, so use Download sheet.");
   } catch (err) { clog("Stopped: " + why(err)); setMsg(plain(err), true); }
 }
+// Share: only the picture leaves this page, and only to the app you pick. Nothing goes to Google or Discord.
+let shareBusy = false;
+async function pvShare() {
+  const rows = pv.rows.filter((r) => String(r.name).trim() || String(r.points).trim());
+  if (!rows.length) { setMsg("The list is empty. Add a row or tap Reset.", true); return; }
+  if (shareBusy) return; shareBusy = true;
+  try {
+    setMsg("Making the picture...");
+    setMsg(await shareFiles([await clanPic(rows)]));
+    await loadExcel(); if (window.ExcelJS) await keepMade(await sheetBuf(rows, pv.p), nameOf(pv.p) + ".xlsx"); // the shared list is your last sheet next time
+  } catch (err) { clog("Stopped: " + why(err)); setMsg(plain(err), true); } finally { shareBusy = false; }
+}
+const sheetBuf = (rows, p) => buildWorkbook(window.ExcelJS, rows, prevMap, Object.assign({}, p, { reset: resetDay() }), todayText()).xlsx.writeBuffer();
 async function makeSheet(rows, p) {
   let blob, ext = ".xlsx";
   await loadExcel();
   if (window.ExcelJS) {
-    const wb = buildWorkbook(window.ExcelJS, rows, prevMap, Object.assign({}, p, { reset: resetDay() }), todayText()), buf = await wb.xlsx.writeBuffer();
+    const buf = await sheetBuf(rows, p);
     blob = new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
     await keepMade(buf, nameOf(p) + ".xlsx");
   } else {
@@ -1705,7 +1715,7 @@ function pvDraw() {
   sendBtn.onclick = () => { const v = inp.value.trim(); if (!HOOK_RE.test(v)) { setMsg("That doesn't look like a Discord webhook link. Copy it again.", true); return; } setHook(v); $("hookbox").value = v; pvPost(); };
   ask.append(inp, sendBtn, el("div", "", "Used for this visit only. Tick Remember my link in Settings to keep it."));
   mk("pvpost", "Post to Discord", () => goDiscord("sheet"));
-  mk("pvshare", "Share", () => shareRun(pvPost, setMsg));
+  mk("pvshare", "Share", pvShare);
   mk("pvcopy", "Copy message", async () => { try { await navigator.clipboard.writeText(hookText() + linkLine()); setMsg("Message copied."); } catch (e) { setMsg("Couldn't copy. Select the message and copy it by hand.", true); } });
   mk("pvreset", "Reset", () => { pv.rows = pv.orig.map(r => ({ ...r })); pvDraw(); });
   box.appendChild(bt); box.appendChild(ask);

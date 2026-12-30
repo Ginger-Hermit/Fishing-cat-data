@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.204] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.203...v1.1.204)
+
+### Fixed
+
+- **Share only shares the picture** · Share no longer puts your list on Google, and no longer flashes a red error before it says Shared
+
 ## [1.1.203] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.202...v1.1.203)
 
 ### Fixed
