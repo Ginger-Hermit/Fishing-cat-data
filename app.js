@@ -1,4 +1,4 @@
-// Patch note: If more names were read than the screen says, the page now tells you to delete the extra row instead of saying some are missing
+// Patch note: Adding or removing a last sheet now updates Change in the list right away
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.210";
+const BUILD = "1.1.211";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1001,7 +1001,7 @@ function showPrev() {
   span.append(head, ul);
   const b = document.createElement("button");
   b.className = "tab"; b.textContent = "Remove";
-  b.onclick = () => { prevMap = null; prevName = ""; try { localStorage.removeItem("fcd_prev"); } catch (e) {} showPrev(); };
+  b.onclick = () => { prevMap = null; prevName = ""; try { localStorage.removeItem("fcd_prev"); } catch (e) {} showPrev(); if (pv) pvDraw(); };
   box.replaceChildren(span, b);
   $("prevdrop").textContent = "Tap to choose a different sheet";
 }
@@ -1023,10 +1023,10 @@ $("prevfile").onchange = async (e) => {
     prevName = f.name; pendingPrev = null; prevOff = null;
     if (lsGet("fcd_keepprev") !== "0") try { lsSet("fcd_prev", JSON.stringify({ name: prevName, entries: [...(prevMap.raw || prevMap.full || prevMap)], hist: prevMap.hist })); } catch (e) {}
     showPrev();
-    clog("Last sheet read: " + prevMap.size + " members.");
+    clog("Last sheet read: " + (prevMap.raw || prevMap).size + " members.");
+    if (pv) pvDraw();
   } catch (err) {
-    prevMap = null;
-    showPrev();
+    showPrev(); // the sheet you had before stays
     clog("Last sheet failed: " + err.message);
     setMsg(err instanceof Error && /made by this page|did not load/.test(err.message) ? err.message : "That file could not be read. Choose a sheet made by this page (.xlsx).", true);
   }
