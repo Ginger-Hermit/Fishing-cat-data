@@ -299,3 +299,4 @@ a:not(.dcard){display:inline-block;padding:12px 0;margin:-12px 0}
 /* Phone: only the columns you check, so points and change fit and names get the room. The sheet itself has them all. */
 @media (max-width:700px){.xl tr>:nth-child(6),.xl tr>:nth-child(7),.xl tr>:nth-child(9),.xl tr>:nth-child(10),.xl .xlr,.xl .xlc:first-child,.xlw{display:none}.xl th,.xl td{padding:0 4px}.xl td.xlh{font-size:12px}.xl td input{min-width:0}.xl .xlc:nth-child(2){width:24px}.xl .xlc:nth-child(4){width:50px}.xl .xlc:nth-child(5){width:46px}.xl .xlc:nth-child(8){width:38px}.xl .xlc:last-child{width:24px}.xl tr>:nth-child(3) input{min-width:78px}.xl tr>:nth-child(5) input{min-width:46px}.pv .pvx{padding:4px 7px}}
 @media (pointer:coarse){.xl td input{font-size:16px;width:114.3%;transform:scale(.875);transform-origin:0 50%}} /* an iPhone zooms in when this is under 16px; the scale keeps it looking like 14px */
+#moved a{color:var(--link);font-weight:600}

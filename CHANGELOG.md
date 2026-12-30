@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.228] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.227...v1.1.228)
+
+### Added
+
+- **The old address says where we moved** · On fishing-cat-data.pages.dev a line at the top points to the new address, and Stay safe says both are ours
+
 ## [1.1.227] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.226...v1.1.227)
 
 ### Fixed

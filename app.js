@@ -1,4 +1,4 @@
-// Patch note: With Don't save anything on, the Remember boxes untick themselves and say why
+// Patch note: On fishing-cat-data.pages.dev a line at the top points to the new address, and Stay safe says both are ours
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.227";
+const BUILD = "1.1.228";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -423,6 +423,7 @@ const REAL_HOST = "roblox-clan-tracker.pages.dev", OLD_HOST = "fishing-cat-data.
     $("key").disabled = true;
     $("key").placeholder = "Don't paste your key here";
   }
+  if (h === OLD_HOST) $("moved").style.display = "block";
 }
 
 
@@ -1882,7 +1883,7 @@ keyOk();
 document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("a[href]"); if (!a || a.dataset.go) return;
   let u; try { u = new URL(a.href, location.href); } catch (x) { return; }
-  if (!/^https?:$/.test(u.protocol) || u.host === location.host) return;
+  if (!/^https?:$/.test(u.protocol) || u.host === location.host || u.host === REAL_HOST) return;
   e.preventDefault();
   askOpen(u);
 });
