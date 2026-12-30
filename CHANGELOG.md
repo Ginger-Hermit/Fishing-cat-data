@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.209] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.208...v1.1.209)
+
+### Fixed
+
+- **Last sheet box shows the right points in a new week** · After the weekly reset the Last sheet box no longer says 0 points and 0 for the top player
+
 ## [1.1.208] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.207...v1.1.208)
 
 ### Fixed
