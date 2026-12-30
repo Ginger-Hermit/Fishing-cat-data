@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.226] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.225...v1.1.226)
+
+### Fixed
+
+- **Clearer words about your Google sign-in and sheet** · Stay safe and the privacy page now say how long you stay signed in, that your Google email is saved on your device, and that anyone with the link can view the Google Sheet
+
 ## [1.1.225] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.224...v1.1.225)
 
 ### Fixed
