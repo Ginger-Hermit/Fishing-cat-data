@@ -302,3 +302,4 @@ a:not(.dcard){display:inline-block;padding:12px 0;margin:-12px 0}
 #moved a{color:var(--link);font-weight:600}
 /* Theme samples in Settings (the class names are made in app.js, so a clean-up must not remove them) */
 .sw-auto{background:linear-gradient(90deg,#F0F2F5 50%,#14171C 50%);color:#888}.sw-light{background:#F0F2F5;color:#1B1B1B}.sw-dark{background:#14171C;color:#E8EAED}.sw-paper{background:#F6F1E7;color:#1C1A17}.sw-sage{background:#EAF0EA;color:#16201A}.sw-slate{background:#1E232B;color:#ECEFF4}.sw-midnight{background:#000;color:#F2F2F2}
+.gohint{font-size:14px;color:var(--muted);text-align:center;margin-top:8px}.gohint:empty{display:none}.keyok.bad,html[data-theme=dark] .keyok.bad{color:var(--err)}#startgo{border-radius:6px}#pvgo2{margin:4px 0 12px}.pvsay{margin:0 0 12px;font-size:15px}.pvb+.pvsay{margin:12px 0 0}

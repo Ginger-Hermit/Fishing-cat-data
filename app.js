@@ -1,4 +1,4 @@
-// Patch note: The browser tab and your phone's home screen get their own icon, and search engines get a proper robots file
+// Patch note: Start button on Home, a hint when Make my sheet is grey, a warning for a key that looks wrong, a second Download button above the list, and a clear message after downloading.
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.234";
+const BUILD = "1.1.235";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -193,7 +193,11 @@ const prog = {
   }
 };
 const dcSay = (text) => { if ($("discordtab").style.display !== "none") $("hookmsg").textContent = text; };
-const setMsg = (text, bad) => { dcSay(text); $("msg").textContent = text; $("msg").className = "msg" + (bad ? " err" : ""); $("copyerr").style.display = bad ? "block" : "none"; if (bad) $("logbox").hidden = false; if (bad) $("logbox").open = true; };
+// Only a hint, never a block: the AI companies can change what their keys look like.
+const KEY_LOOK = { gemini: /^(AIza|AQ\.)[\w.-]{10,}$/, anthropic: /^sk-ant-[\w-]{10,}$/ };
+// listTap: the last tap was on a button by the list, so its message also shows next to those buttons (#msg is far above a long list).
+let listTap = false, fileSay = "";
+const setMsg = (text, bad) => { dcSay(text); document.querySelectorAll(".pvsay").forEach((e) => { e.textContent = listTap ? text : ""; e.className = "pvsay msg" + (bad ? " err" : ""); }); $("msg").textContent = text; $("msg").className = "msg" + (bad ? " err" : ""); $("copyerr").style.display = bad ? "block" : "none"; if (bad) $("logbox").hidden = false; if (bad) $("logbox").open = true; };
 
 function showCount(id, n, clear) {
   const box = $(id);
@@ -208,10 +212,11 @@ function showCount(id, n, clear) {
 // running = an AI run is in progress: every start button and the company list stay locked until it ends.
 let running = false, held = null; // held: the list from before this read, back again if the read fails
 function refresh() {
-  showCount("list", images.length, () => { images = []; $("files").value = ""; refresh(); });
-  const key = $("key").value.trim();
+  showCount("list", images.length, () => { images = []; $("files").value = ""; refresh(); dropFileSay(); });
+  const key = $("key").value.trim(); listTap = false; keyOk();
   $("go").disabled = running || !(key && images.length);
   $("testgo").disabled = $("go").disabled;
+  $("gohint").textContent = running || (key && images.length) ? "" : key ? "Add your screenshots first." : images.length ? "Paste your AI key first (step 1)." : "Add your AI key and screenshots first.";
   $("provider").disabled = running;
 }
 
@@ -230,19 +235,23 @@ function markUsedVids() {
   const k = Object.keys(u); k.slice(0, Math.max(0, k.length - 200)).forEach((x) => delete u[x]);
   lsSet("fcd_usedvids", JSON.stringify(u));
 }
+// Clears an old message about files once it no longer applies.
+function dropFileSay() { if (fileSay && $("msg").textContent === fileSay) setMsg(""); fileSay = ""; }
 function addFiles(fileList) {
   loadExcel();
-  const seen = usedVids(), old = [], bad = [], say = [];
+  const seen = usedVids(), old = [], bad = [], say = []; let full = false;
   for (const f of fileList) {
     if (f.type && f.type.startsWith("video/") && seen[vidId(f)]) old.push(f.name + " (" + seen[vidId(f)] + ")");
     if (!f.size || (!f.type.startsWith("image/") && !f.type.startsWith("video/"))) { bad.push(f.name); continue; }
-    if (images.length >= MAX_FILES) { setMsg("Up to " + MAX_FILES + " files at a time. Tap Clear to start again.", true); break; }
+    if (images.length >= MAX_FILES) { full = true; break; }
     images.push(f);
   }
   refresh();
   if (bad.length) say.push("Can't use " + bad.join(", ") + ". Add screenshots (PNG or JPG) or a video (MP4).");
   if (old.length) say.push("Used before: " + old.join(", ") + ". Fine to use again.");
-  if (say.length) setMsg(say.join(" "));
+  if (full) say.push("Up to " + MAX_FILES + " files at a time. Tap Clear to start again.");
+  dropFileSay();
+  if (say.length) { fileSay = say.join(" "); setMsg(fileSay, full); }
 }
 
 // Tiny 192x108 copy (small enough to be quick, big enough to see a few rows scroll in a small clan panel) of a picture, used to tell if two pictures are nearly the same.
@@ -1738,7 +1747,7 @@ async function pvPost() {
     const clan = pv.p.clan, { buf, fname, text, files } = await listPost();
     if (buf) { await keepMade(buf, fname); try { const gl = await window.fcdGoogleSync(clan, buf, fname); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); } }
     const sent = await dcPost(withLink(text), files);
-    setMsg(sent ? "Posted to Discord." + (window.fcdGoogleToken() || SHEET_RE.test($("sheetlink").value.trim()) ? "" : " No sheet link: tap Connect Google first.") : "Posted to Discord. The sheet file could not go, so use Download sheet.");
+    setMsg(sent ? "Posted to Discord." + (window.fcdGoogleToken() || SHEET_RE.test($("sheetlink").value.trim()) ? "" : " Want a sheet link in the next one? Tap Connect Google.") : "Posted to Discord. The sheet file could not go, so use Download sheet.");
   } catch (err) { clog("Stopped: " + why(err)); setMsg(plain(err), true); }
 }
 // Share: only the picture leaves this page, and only to the app you pick. Nothing goes to Google or Discord.
@@ -1821,8 +1830,10 @@ function pvFill(box) {
       { t: d === null ? "" : (d > 0 ? "+" : "") + d, cls: "r " + cl }, { t: d === null || !b ? "" : (d > 0 ? "+" : "") + (d / b * 100).toFixed(1) + "%", cls: "r " + cl },
       { t: d !== null ? (d > 0 ? "▲" : d < 0 ? "▼" : "–") : pm && n !== null ? "new" : "", cls: "r " + cl }] };
   });
+  const top = box.appendChild(el("button", "", "Download sheet")); top.type = "button"; top.id = "pvgo2"; top.onclick = () => { listTap = true; return pvDownload(); };
+  box.appendChild(el("div", "pvsay msg"));
   box.appendChild(xlTable({ file: nameOf(pv.p) + ".xlsx", titles: [pv.p.clan + " – Member Points", pv.p.game + "   ·   " + pv.rows.length + " members read"], header: ["Rank", "Username", pv.p.extra || "Role", "Points (as shown)", "Points (number)", "Previous Points", "Change", "% Change", "Trend"], rows, tabs: ["Clan Members", "Top 10", "Points history", "Help"], redraw: pvTouch }));
-  const bt = el("div", "pvb"), mk = (id, text, fn) => { const b = el("button", "tab", text); b.type = "button"; if (id) b.id = id; b.onclick = fn; bt.appendChild(b); return b; };
+  const bt = el("div", "pvb"), mk = (id, text, fn) => { const b = el("button", "tab", text); b.type = "button"; if (id) b.id = id; b.onclick = () => { listTap = true; return fn(); }; bt.appendChild(b); return b; };
   const dl = mk("pvgo", "Download sheet", pvDownload); dl.classList.remove("tab");
   mk("pvadd", "Add row", () => { const last = Number(pv.rows.length ? pv.rows[pv.rows.length - 1].rank : 0); pv.rows.push({ rank: (Number.isFinite(last) ? last : pv.rows.length) + 1, name: "", role: "", points: "" }); pvDraw(); });
   const ask = el("div", "pvd"), inp = document.createElement("input"), sendBtn = el("button", "tab", "Send"); ask.style.display = "none"; sendBtn.type = "button";
@@ -1833,7 +1844,7 @@ function pvFill(box) {
   mk("pvshare", "Share", pvShare);
   mk("pvcopy", "Copy message", async () => { try { await navigator.clipboard.writeText(hookText() + linkLine()); setMsg("Message copied."); } catch (e) { setMsg("Couldn't copy. Select the message and copy it by hand.", true); } });
   mk("pvreset", "Reset", () => { pv.rows = pv.orig.map(r => ({ ...r })); pvDraw(); });
-  box.appendChild(bt); box.appendChild(ask);
+  box.appendChild(bt); box.appendChild(el("div", "pvsay msg")); box.appendChild(ask);
 }
 $("go").onclick = async () => {
   const key = $("key").value.trim(), oldAt = readStamp; held = pv;
@@ -1877,8 +1888,8 @@ $("go").onclick = async () => {
   }
 };
 $("keydet").open = !$("key").value.trim();
-function keyOk() { $("keyok").textContent = $("key").value.trim() ? "\u2713 ready" : ""; }
-keyOk();
+function keyOk() { const k = $("key").value.trim(), ok = KEY_LOOK[provider()].test(k); $("keyok").textContent = !k ? "" : ok ? "\u2713 ready" : "Looks wrong, check it"; $("keyok").className = "keyok" + (ok ? "" : " bad"); }
+refresh(); // shows the key check and the hint under the button from the start
 // Ask before opening any other website.
 document.addEventListener("click", (e) => {
   const a = e.target.closest && e.target.closest("a[href]"); if (!a || a.dataset.go) return;

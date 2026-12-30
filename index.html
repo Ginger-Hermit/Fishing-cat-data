@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- Patch note: The browser tab and your phone's home screen get their own icon, and search engines get a proper robots file -->
+<!-- Patch note: Start button on Home, a hint when Make my sheet is grey, a warning for a key that looks wrong, a second Download button above the list, and a clear message after downloading. -->
 <html lang="en">
 <head>
 <meta charset="utf-8">
@@ -23,6 +23,7 @@
 <li>Add your pictures, or a slow screen recording.</li>
 <li>Tap <b>Make my sheet</b>. Your list shows up in about 20 seconds. Check it, then tap <b>Download sheet</b>.</li>
 </ol>
+<button id="startgo" type="button" data-go="sheet">Start</button>
 <p class="s13">Want to see who gained points? Add last week's sheet too.</p>
 <details class="s9 hsec"><summary class="s10">See an example</summary>
 <div class="xlgal"><img src="images/clan-members.png" alt="Clan sheet: made-up sample" loading="lazy" class="xlimg"><div class="xltabs"><button type="button" class="on" data-src="images/clan-members.png">Clan Members</button><button type="button" class="" data-src="images/clan-top10.png">Top 10</button><button type="button" class="" data-src="images/clan-history.png">Points history</button><button type="button" class="" data-src="images/clan-help.png">Help</button></div></div>
@@ -76,7 +77,7 @@
 <div id="list"></div>
 </details>
 <div class="s28">Your pictures go straight from this device to the AI company you picked. Free hobby site, no guarantees. Don't add anything you wouldn't want that company to see.</div>
-<button id="go" disabled>Make my sheet</button>
+<button id="go" disabled aria-describedby="gohint">Make my sheet</button><div id="gohint" class="gohint"></div>
 <details id="moreopts"><summary class="s31">More<span class="mli">Add last sheet (for history)</span><span class="mli">Test run (small read, no file)</span></summary>
 <label>Last sheet (optional)</label>
 <div class="drop" id="prevdrop">Drop an earlier sheet (.xlsx) here, or tap to choose</div>

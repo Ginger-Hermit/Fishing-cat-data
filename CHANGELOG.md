@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.235] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.234...v1.1.235)
+
+### Changed
+
+- **Clearer steps** · Start button on Home, a hint when Make my sheet is grey, a warning for a key that looks wrong, a second Download button above the list, and a clear message after downloading.
+
 ## [1.1.234] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.233...v1.1.234)
 
 ### Added
