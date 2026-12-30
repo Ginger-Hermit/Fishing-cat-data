@@ -1,4 +1,4 @@
-// Patch note: It now also signs you out of Google, clears the list on screen and empties every box
+// Patch note: The Saved on this device list now also shows your Google email, clan position, ping role, the names of videos you used, and what stays until you close the tab
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.224";
+const BUILD = "1.1.225";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -319,16 +319,19 @@ $("gamebox").oninput = () => lsSet("fcd_gamex", clean($("gamebox").value, 40));
 function savedKeys() { const out = []; try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith("fcd_")) out.push(k); } } catch (e) {} return out; }
 let hookNow = ""; const hookGet = () => hookNow || lsGet("fcd_hook") || "";
 function renderSaved() {
-  const keys = savedKeys(), lines = [];
+  const keys = savedKeys().filter(k => lsGet(k)), lines = [];
   const has = k => keys.includes(k), ai = keys.filter(k => k.startsWith("fcd_key_")).map(k => { const id = k.slice(8); return PROVIDERS[id] ? PROVIDERS[id].name : "other"; });
   if (ai.length) lines.push("Your AI key" + (ai.length > 1 ? "s" : "") + " (" + ai.join(", ") + ")");
   const clan = []; if (has("fcd_prev")) { let n = ""; try { n = JSON.parse(lsGet("fcd_prev")).entries.length + " members, "; } catch (e) {} clan.push("last sheet, " + n + "names, points"); }
-  if (has("fcd_clan")) clan.push("clan name"); if (has("fcd_game") || has("fcd_gamex")) clan.push("game");
+  if (has("fcd_clan")) clan.push("clan name"); if (has("fcd_rank")) clan.push("clan position"); if (has("fcd_game") || has("fcd_gamex") || has("fcd_gamesel")) clan.push("game");
   if (clan.length) lines.push("Clan: " + clan.join(", "));
-  const dc = []; if (has("fcd_hook") || has("fcd_hooks")) dc.push("link"); if (has("fcd_art")) dc.push("header picture");
-  if (dc.length) lines.push("Discord: " + dc.join(" and "));
-  const other = []; if (has("fcd_sheetlink")) other.push("Sheet link"); if (keys.some(k => k.startsWith("fcd_gsheet_"))) other.push("Google sheet (which file is yours)"); if (has("fcd_gclient")) other.push("Google client ID"); if (keys.some(k => k.startsWith("fcd_model_"))) other.push("AI model name");
-  if (keys.some(k => ["fcd_theme", "fcd_size", "fcd_read", "fcd_btn", "fcd_nosave", "fcd_expire", "fcd_reset", "fcd_resethr", "fcd_autoref", "fcd_provider", "fcd_hookxlsx", "fcd_pingmode", "fcd_pingrole", "fcd_showlog"].includes(k))) other.push("look and settings");
+  const dc = []; if (has("fcd_hook") || has("fcd_hooks")) dc.push("link"); if (has("fcd_art")) dc.push("header picture"); if (has("fcd_pingrole") || has("fcd_pingname")) dc.push("ping role");
+  if (dc.length) lines.push("Discord: " + dc.join(", "));
+  const gg = []; if (has("fcd_gemail")) gg.push("your email"); if (keys.some(k => k.startsWith("fcd_gsheet_"))) gg.push("which sheets are yours"); if (gg.length) lines.push("Google: " + gg.join(", "));
+  if (has("fcd_usedvids")) lines.push("Names of videos you used");
+  const tab = []; try { if (sessionStorage.getItem("fcd_list")) tab.push("the list you're checking"); if (sessionStorage.getItem("fcd_gtok")) tab.push("your Google sign-in"); } catch (e) {} if (tab.length) lines.push("Until you close this tab: " + tab.join(", "));
+  const other = []; if (has("fcd_sheetlink")) other.push("Sheet link"); if (keys.some(k => k.startsWith("fcd_model_"))) other.push("AI model name");
+  if (keys.some(k => !/^fcd_(key_|model_|prev$|clan$|rank$|game|hooks?$|art$|pingrole$|pingname$|gemail$|gsheet_|usedvids$|sheetlink$)/.test(k))) other.push("look and settings"); // everything not named above
   if (other.length) lines.push(other.join(", ").replace(/^./, c => c.toUpperCase()));
   const box = $("saved"); box.replaceChildren();
   (lines.length ? lines : ["Nothing saved."]).forEach(t => { const d = document.createElement("div"); d.textContent = (lines.length ? "\u2022 " : "") + t; box.appendChild(d); });
