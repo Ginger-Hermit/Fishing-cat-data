@@ -45,7 +45,7 @@ button:disabled{opacity:.85}
 .xl td.own{background:#FFE699;font-weight:700;color:#7F6000}.xl td.coach{background:#FCE4D6;font-weight:700;color:#843C0C}
 .xl tr.bad td:not(.xlr):not(.xlx){background:#FFF0D6}
 .xl td.sel{outline:2px solid #217346;outline-offset:-2px}
-.xl td input{width:100%;margin:0;padding:4px 0;border:none;border-radius:0;background:transparent;color:inherit;font-size:14px;font-family:inherit;font-weight:inherit}
+.xl td input{width:100%;min-width:var(--w);text-overflow:ellipsis;margin:0;padding:4px 0;border:none;border-radius:0;background:transparent;color:inherit;font-size:14px;font-family:inherit;font-weight:inherit}
 .xl td input:focus{outline:none;box-shadow:none}
 .xl td.r{text-align:right}.xl td.xlx{width:30px;text-align:center;padding:0}
 .xl .up{color:#1E7B34}.xl .dn{color:#B3261E}
@@ -296,3 +296,5 @@ summary{min-height:44px;box-sizing:border-box}
 a:not(.dcard){display:inline-block;padding:12px 0;margin:-12px 0}
 .tablist{display:contents}
 .offnote button{display:block;width:auto;margin:6px 0 0;padding:8px 14px}
+/* Phone: only the columns you check, so points and change fit and names get the room. The sheet itself has them all. */
+@media (max-width:700px){.xl tr>:nth-child(6),.xl tr>:nth-child(7),.xl tr>:nth-child(9),.xl tr>:nth-child(10),.xl .xlr,.xl .xlc:first-child,.xlw{display:none}.xl th,.xl td{padding:0 4px}.xl td.xlh{font-size:12px}.xl td input{min-width:0}.xl .xlc:nth-child(2){width:24px}.xl .xlc:nth-child(4){width:50px}.xl .xlc:nth-child(5){width:46px}.xl .xlc:nth-child(8){width:38px}.xl .xlc:last-child{width:24px}.xl tr>:nth-child(3) input{min-width:78px}.xl tr>:nth-child(5) input{min-width:46px}.pv .pvx{padding:4px 7px}}

@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.219] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.218...v1.1.219)
+
+### Changed
+
+- **Points and Change fit on a phone** · On a phone the list shows rank, name, role, points and change without scrolling sideways; the sheet still has every column
+
 ## [1.1.218] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.217...v1.1.218)
 
 ### Fixed

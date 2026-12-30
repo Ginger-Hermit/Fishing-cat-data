@@ -1,4 +1,4 @@
-// Patch note: Once a Discord link is in, a Send a test button lets you check it before you post
+// Patch note: On a phone the list shows rank, name, role, points and change without scrolling sideways; the sheet still has every column
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.218";
+const BUILD = "1.1.219";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1305,7 +1305,7 @@ function xlTable(o) {
   let rn = 1;
   o.titles.forEach((t, k) => { const tr = el("tr"); tr.appendChild(el("td", "xlr", String(rn++))); const td = el("td", k === 0 ? "xlt1" : "xlt2", t); td.colSpan = o.header.length + 1; tr.appendChild(td); tb.appendChild(tr); });
   const hr = el("tr"); hr.appendChild(el("td", "xlr", String(rn++)));
-  o.header.forEach(h => hr.appendChild(el("td", "xlh", h))); hr.appendChild(el("td", "xlh", "")); tb.appendChild(hr);
+  o.header.forEach(h => { const [a, b] = h.split(" ("), td = el("td", "xlh", a); if (b) td.appendChild(el("span", "xlw", " (" + b)); hr.appendChild(td); }); hr.appendChild(el("td", "xlh", "")); tb.appendChild(hr);
   o.rows.forEach((r) => {
     const tr = el("tr", r.bad ? "bad" : ""), row = rn++;
     tr.appendChild(el("td", "xlr", String(row)));
@@ -1313,7 +1313,7 @@ function xlTable(o) {
       const td = el("td", c.cls || "");
       if (c.edit) {
         const inp = el("input");
-        inp.value = c.edit.value; inp.style.minWidth = c.edit.w; inp.setAttribute("aria-label", c.edit.label);
+        inp.value = c.edit.value; inp.style.setProperty("--w", c.edit.w); inp.setAttribute("aria-label", c.edit.label);
         const show = () => { nm.textContent = L(i) + row; fv.textContent = inp.value; };
         inp.onfocus = () => { td.classList.add("sel"); show(); };
         inp.onblur = () => td.classList.remove("sel");
@@ -1766,7 +1766,7 @@ function pvDraw() {
     const ed = (k, w, label) => ({ edit: { value: r[k] === undefined || r[k] === null ? "" : String(r[k]), w, label: label + ", row " + (i + 1), input: (v) => { r[k] = v; if (k === "name") { r.unsure = false; r.typed = true; } } } });
     const role = String(r.role || "");
     return { bad: pvBad(r), delLabel: "Delete row " + (i + 1), del: () => { pv.rows.splice(i, 1); pvDraw(); }, cells: [
-      Object.assign({ cls: "r" }, ed("rank", "36px", "Rank")), ed("name", "110px", "Username"),
+      Object.assign({ cls: "r" }, ed("rank", "36px", "Rank")), ed("name", "140px", "Username"),
       Object.assign({ cls: pv.p.extra ? "" : /owner/i.test(role) ? "own" : /coach/i.test(role) ? "coach" : "" }, ed("role", "84px", "Role")), Object.assign({ cls: "r" }, ed("points", "84px", "Points")),
       { t: n === null ? "" : String(n), cls: "r" }, { t: has ? String(b) : "", cls: "r" },
       { t: d === null ? "" : (d > 0 ? "+" : "") + d, cls: "r " + cl }, { t: d === null || !b ? "" : (d > 0 ? "+" : "") + (d / b * 100).toFixed(1) + "%", cls: "r " + cl },
