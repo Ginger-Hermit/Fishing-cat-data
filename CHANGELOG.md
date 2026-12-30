@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.231] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.230...v1.1.231)
+
+### Fixed
+
+- **Theme samples show their colours again** · In Settings, Look, each theme's little sample has that theme's colours
+
 ## [1.1.230] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.229...v1.1.230)
 
 ### Fixed

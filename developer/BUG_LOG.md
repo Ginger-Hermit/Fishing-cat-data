@@ -68,3 +68,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 30 Dec: with Don't save anything on, Remember my key still ticked, so it looked saved. Cause: the box never checked that setting. Fix: the three Remember boxes untick themselves and say why. v1.1.227
 - 30 Dec: the old address never said the page had moved, and its own Stay safe page made it look fake. Cause: only the address in the texts was changed when the page moved. Fix: a line at the top on the old address, and the texts name both addresses. v1.1.228
 - 30 Dec: Home and the README said the file downloads by itself. Cause: texts from before the check-your-list table. Fix: both say to check the list, then tap Download sheet. v1.1.230
+- 30 Dec: the theme samples in Settings all looked the same. Cause: their colours were removed by mistake in the 28 Nov clean-up (they are only used from code). Fix: put back. v1.1.231
