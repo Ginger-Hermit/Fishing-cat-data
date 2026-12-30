@@ -5,19 +5,18 @@ const pw = require("playwright");
 const URL = "file://" + path.resolve(__dirname, "..", "index.html");
 const LAYOUT = '{"clan_name":"Loki","game_name":"Gym League","ranks_shown":true,"extra_column":""}';
 const ROWS = '[{"rank":1,"name":"Ann","role":"Owner","points":"52.51K"},{"rank":2,"name":"Bo","role":"Member","points":"507"}]';
-const BILL = JSON.stringify({ bills: [{ supplier: "Example Power", currency: "NZD", decimal_mark: ".", period_days: "31", total_due: "122.89", lines: [{ energy: "electricity", charge: "Usage", used: "425", unit: "kWh", amount: "94.99" }, { energy: "gas", charge: "Gas", used: "360", unit: "MJ", amount: "20.00" }, { energy: "electricity", charge: "Daily", used: "31", unit: "days", amount: "27.90" }], notes: ["A power bill."] }] });
 // kind: what the pretend AI does. Each case: [button, kind, should it end in an error?]
-const CASES = [["go", "good", false], ["test", "good", false], ["bill", "good", false], ["go", "empty", true], ["bill", "empty", true], ["go", "h401", true], ["bill", "h429", true], ["go", "network", true], ["bill", "notjson", true], ["go", "hang", true], ["bill", "hang", true], ["go", "cut", false]];
+const CASES = [["go", "good", false], ["test", "good", false], ["go", "empty", true], ["go", "h401", true], ["go", "network", true], ["go", "hang", true], ["go", "cut", false]];
 
 async function runCase(page, flow, kind) {
-  return page.evaluate(async ([flow, kind, LAYOUT, ROWS, BILL]) => {
+  return page.evaluate(async ([flow, kind, LAYOUT, ROWS]) => {
     window.__dl = null;
     HTMLAnchorElement.prototype.click = function () { window.__dl = this.download; };
-    const good = flow === "bill" ? BILL : ROWS;
+    const good = ROWS;
     const body = { good, empty: "", cut: good.slice(0, good.length - 20) }[kind];
     let n = 0;
     window.fetch = (u, o) => new Promise((ok, bad) => {
-      const first = n++ === 0 && flow !== "bill";
+      const first = n++ === 0;
       if (kind === "hang") { o.signal.addEventListener("abort", () => bad(o.signal.reason)); return; }
       if (kind === "network") return bad(new TypeError("Failed to fetch"));
       if (kind === "h401" || kind === "h429") return ok({ ok: false, status: +kind.slice(1), json: async () => ({ error: { message: "quota" } }) });
@@ -26,20 +25,20 @@ async function runCase(page, flow, kind) {
     });
     const c = document.createElement("canvas"); c.width = c.height = 80; c.getContext("2d").fillRect(0, 0, 20, 20);
     const pic = new File([await new Promise(r => c.toBlob(r, "image/png"))], "p.png", { type: "image/png" });
-    images = flow === "bill" ? [] : [pic]; billPics = flow === "bill" ? [pic] : [];
+    images = [pic];
     document.getElementById("provider").value = "gemini"; applyProvider(true);
     document.getElementById("key").value = "AIzaTESTKEY123456"; refresh();
     aiWait = kind === "hang" ? 300 : 180000;
-    const btn = document.getElementById(flow === "bill" ? "billgo" : flow === "test" ? "testgo" : "go"), box = document.getElementById(flow === "bill" ? "billmsg" : "msg");
+    const btn = document.getElementById(flow === "test" ? "testgo" : "go"), box = document.getElementById("msg");
     box.textContent = ""; btn.click();
-    const locked = document.getElementById("go").disabled && document.getElementById("billgo").disabled && document.getElementById("provider").disabled;
+    const locked = document.getElementById("go").disabled && document.getElementById("provider").disabled;
     for (let k = 0; k < 600; k++) { await new Promise(r => setTimeout(r, 25)); if (box.textContent && !/^Reading|^Test read: looking|^Gemini is slow|backup model/.test(box.textContent)) break; }
     window.__early = window.__dl;
-    const dlb = document.getElementById(flow === "go" ? "pvgo" : flow === "bill" ? "bpgo" : "none");
+    const dlb = document.getElementById(flow === "go" ? "pvgo" : "none");
     if (dlb && !box.className.includes("err")) { dlb.click(); for (let k = 0; k < 400 && !window.__dl; k++) await new Promise(r => setTimeout(r, 25)); }
     aiWait = 180000;
     return { early: window.__early, msg: box.textContent, err: box.className.includes("err"), file: window.__dl, locked, unlocked: !running && !btn.disabled };
-  }, [flow, kind, LAYOUT, ROWS, BILL]);
+  }, [flow, kind, LAYOUT, ROWS]);
 }
 
 (async () => {
@@ -54,7 +53,7 @@ async function runCase(page, flow, kind) {
     const check = (what, ok, detail) => { ran++; if (!ok) { failed++; console.log("FAIL " + name + ": " + what + (detail ? " -> " + detail : "")); } };
     // every tab opens, and nothing scrolls sideways at phone width
     await page.setViewportSize({ width: 360, height: 740 });
-    const tabs = await page.evaluate(async () => { const bad = []; for (const t of ["sheet", "bill", "help", "settings", "safety", "privacy", "legal"]) { showTab(t); await new Promise(r => setTimeout(r, 10)); if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(t); } showTab("sheet"); return bad; });
+    const tabs = await page.evaluate(async () => { const bad = []; for (const t of ["sheet", "help", "settings", "safety", "privacy", "legal"]) { showTab(t); await new Promise(r => setTimeout(r, 10)); if (document.documentElement.scrollWidth > innerWidth + 1) bad.push(t); } showTab("sheet"); return bad; });
     check("tabs fit a phone screen", tabs.length === 0, tabs.join(","));
     for (const [flow, kind, wantErr] of CASES) {
       const r = await runCase(page, flow, kind), tag = flow + " / " + kind;
@@ -64,11 +63,8 @@ async function runCase(page, flow, kind) {
       check(tag + ": locked during the run, unlocked after", r.locked && r.unlocked);
       if (!wantErr && flow !== "test") check(tag + ": file made", !!r.file && r.file.endsWith(".xlsx"), String(r.file));
       if (wantErr) check(tag + ": no file on error", !r.file);
-      if (!wantErr && (flow === "go" || flow === "bill")) check(tag + ": nothing downloads until Download sheet is tapped", !r.early, String(r.early));
+      if (!wantErr && flow === "go") check(tag + ": nothing downloads until Download sheet is tapped", !r.early, String(r.early));
     }
-    // the Excel file has the right numbers and formulas
-    const cells = await page.evaluate(async (BILL) => { const wb = buildBillBook(window.ExcelJS, parseBills(BILL), "today"); const b2 = new ExcelJS.Workbook(); await b2.xlsx.load(await wb.xlsx.writeBuffer()); const s = b2.getWorksheet("Bills"); return [s.getCell("J4").value, s.getCell("K5").value.formula, s.getCell("N4").value, (() => { const m = b2.getWorksheet("Summary"); for (let r = 1; r < 40; r++) if (m.getCell(r, 1).value === "Electricity used (kWh)") return m.getCell(r, 2).value.formula.includes("SUMIFS"); return false; })()].join("|"); }, BILL);
-    check("bill sheet numbers", cells === '425|IF(J5="","",J5/3.6)|94.99|true', cells);
     // break-it tests: hostile text, odd numbers, empty lists, 200 added rows, real typing
     const hostile = '<img src=x onerror="window.__xss=1">';
     const br = await page.evaluate(async (hostile) => {
@@ -86,26 +82,15 @@ async function runCase(page, flow, kind) {
       document.getElementById("pvreset").click(); out.reset = pv.rows.length;
       for (let k = 0; k < 200; k++) document.getElementById("pvadd").click();
       out.added = pv.rows.length; reset(); await pvDownload(); out.dl2 = window.__dl; out.size2 = await size();
-      showTab("bill");
-      const bills = parseBills(JSON.stringify({ bills: [{ supplier: hostile, currency: "NZD", total_due: "100", lines: [{ energy: "other", kind: 'wa"ter)', charge: hostile, amount: "abc" }, { energy: "electricity", charge: "Usage", used: "425", unit: "kWh", amount: "$94.99" }] }] }));
-      bp = { bills, orig: JSON.parse(JSON.stringify(bills)) }; bpDraw();
-      out.xss2 = window.__xss; out.mismatch = /do not match/.test(document.getElementById("billpreview").textContent); out.badRow = document.querySelectorAll("#billpreview tr.bad").length;
-      reset(); await bpDownload(); out.bdl = window.__dl; out.bsize = await size();
-      bp.bills[0].lines = []; bpDraw(); reset(); await bpDownload(); out.bempty = document.getElementById("billmsg").textContent; out.bemptyDl = window.__dl;
-      document.getElementById("bpreset").click(); out.breset = bp.bills[0].lines.length;
       showTab("sheet"); pv = { rows: [{ rank: 1, name: "Ann", role: "Owner", points: "10" }], orig: [], p: { clan: "C", game: "G", ranks: true, extra: "" }, shown: "" }; pvDraw();
       return out;
     }, hostile);
-    check("preview: hostile text never runs", br.xss1 === 0 && br.xss2 === 0);
+    check("preview: hostile text never runs", br.xss1 === 0);
     check("preview: draws an input per cell", br.cells === 16, String(br.cells));
     check("preview: odd rows still download an .xlsx", !!br.dl1 && br.size1 > 1000, br.dl1 + " " + br.size1);
     check("preview: empty list gives a plain message and no file", /empty/.test(br.emptyMsg) && !br.emptyDl, br.emptyMsg);
     check("preview: reset brings rows back", br.reset === 4, String(br.reset));
     check("preview: 200 added rows download", br.added === 204 && !!br.dl2 && br.size2 > 1000, br.added + " " + br.size2);
-    check("bills preview: mismatch and unread amount flagged", br.mismatch && br.badRow === 1, br.mismatch + " " + br.badRow);
-    check("bills preview: odd type word and hostile text download", !!br.bdl && br.bsize > 1000, br.bdl + " " + br.bsize);
-    check("bills preview: empty list gives a plain message and no file", /empty/.test(br.bempty) && !br.bemptyDl, br.bempty);
-    check("bills preview: reset brings charges back", br.breset === 2, String(br.breset));
     const pr = await page.evaluate(async () => {
       let ok = true; try { localStorage.setItem("t_", "1"); localStorage.removeItem("t_"); } catch (e) { ok = false; }
       if (!ok) return { skip: true };
@@ -136,7 +121,7 @@ async function runCase(page, flow, kind) {
       const o = {}; $("key").value = "MYSECRETKEY987654"; clog("bad request for MYSECRETKEY987654"); o.log = $("console").textContent.includes("MYSECRETKEY");
       localStorage.setItem("fcd_model_gemini", "../../evil?x="); o.model = modelFor("gemini"); localStorage.removeItem("fcd_model_gemini");
       o.csv = toCsv([{ rank: 1, name: "\t=1+1", role: "\r=2", points: "=3" }]);
-      const t0 = performance.now(); try { parseRows("[".repeat(99000)); parseBills("{".repeat(99000)); parseRows('[{"name":"a","points":"1"},'.repeat(20000)); } catch (e) {} o.ms = performance.now() - t0;
+      const t0 = performance.now(); try { parseRows("[".repeat(99000)); parseRows('[{"name":"a","points":"1"},'.repeat(20000)); } catch (e) {} o.ms = performance.now() - t0;
       try { parseRows('[{"__proto__":{"polluted":1},"name":"a","points":"1"}]'); } catch (e) {} o.poll = ({}).polluted; $("key").value = ""; return o; });
     check("security: key never reaches the log", !sec.log);
     check("security: odd model name from storage is ignored", /^[\w.\-]+$/.test(sec.model) && !sec.model.includes(".."), sec.model);
@@ -162,7 +147,7 @@ async function runCase(page, flow, kind) {
           document.getElementById("key").value = "AIzaTESTKEY123456"; refresh(); document.getElementById("go").click();
           const box = document.getElementById("msg");
           for (let k = 0; k < 400; k++) { await new Promise(r => setTimeout(r, 25)); if (box.textContent && !/^Reading/.test(box.textContent)) break; }
-          const wide = []; for (const t of ["home", "sheet", "bill", "settings"]) { showTab(t); await new Promise(r => setTimeout(r, 10)); if (document.documentElement.scrollWidth > innerWidth) wide.push(t); }
+          const wide = []; for (const t of ["home", "sheet", "settings"]) { showTab(t); await new Promise(r => setTimeout(r, 10)); if (document.documentElement.scrollWidth > innerWidth) wide.push(t); }
           return { pts: pv && pv.rows.map(x => String(parsePoints(x.points))).join(","), wide, err: box.className.includes("err"), msg: box.textContent };
         }, LAYOUT);
         check(phone + " " + scheme + ": clan read works", !r.err, r.msg);

@@ -19,7 +19,7 @@ for n in sorted(set(re.findall(r'(?:function|const|let|var)\s+([A-Za-z_$][\w$]*)
         bad.append("Unused code (delete it): " + n)
 # Risky-pattern scan: known bug shapes. A safe line that trips it goes in SAFE (a unique bit of that line).
 SAFE = ['"Biggest jump: "', 'innerHTML = list.map(x => `<button class="tab', 'localStorage.setItem("fcd_prev"', 'JSON.parse(localStorage.getItem("fcd_prev"))',
-        'localStorage.setItem("fcd_art"', 'blk("+", fresh.slice(0, 30).map((x) => x.name', '(b.billDate ? " \\u00b7 " + dcMd(b.billDate)']
+        'localStorage.setItem("fcd_art"', 'blk("+", fresh.slice(0, 30).map((x) => x.name']
 hdr = open("_headers", encoding="utf-8").read()
 for i, l in enumerate(s.split("\n"), 1):
     if any(k in l for k in SAFE): continue
@@ -30,7 +30,7 @@ for i, l in enumerate(s.split("\n"), 1):
     if re.search(r'innerHTML\s*[+]?=\s*[^;]*(\+|\$\{)', l): bad.append(w + "innerHTML built from variables")
     if re.search(r'localStorage\.(get|set)Item', l) and "try" not in l: bad.append(w + "saved setting used without try")
     if re.search(r'"(\*\*|##|\\n-#|\\n\*\*|\\n###)', l):
-        for m in re.finditer(r'[\w\]]+\.(name|supplier|clan|game|role|billDate|currency)\b|\bg\[0\]', l):
+        for m in re.finditer(r'[\w\]]+\.(name|clan|game|role)\b|\bg\[0\]', l):
             if not re.search(r'(dcMd|dcCode|clean|nameOf|tidy)\(\s*$', l[:m.start()]): bad.append(w + "Discord text without dcMd: " + m.group(0))
 for h in sorted(set(re.findall(r'(?:postJson|fetch)\(\s*"https://([^/"]+)', s))):
     if h not in hdr: bad.append("Website not in _headers connect-src: " + h)

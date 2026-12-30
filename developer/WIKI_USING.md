@@ -1,6 +1,6 @@
 # Using it
 
-Everything for people who just want to use Fishing Cat Data.
+Everything for people who just want to use Roblox Clan Tracker.
 
 - [How to use it](How-to-use): the steps, with sample screenshots
 - [What you get](What-you-get): what is in the Excel file

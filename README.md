@@ -1,21 +1,21 @@
 <div align="center">
 
-# Fishing Cat Data
+# Roblox Clan Tracker
 
-**Roblox clan lists and household bills → tidy Excel sheets.**
+**Roblox clan lists → tidy Excel sheets.**
 
-[![Live](https://img.shields.io/badge/live-fishing--cat--data.pages.dev-2ea44f)](https://fishing-cat-data.pages.dev)
+[![Live](https://img.shields.io/badge/live-roblox--clan--tracker.pages.dev-2ea44f)](https://roblox-clan-tracker.pages.dev)
 ![Free](https://img.shields.io/badge/price-free-blue)
 ![Built by AI](https://img.shields.io/badge/built%20by-Claude-purple)
 ![Excel](https://img.shields.io/badge/output-Excel-217346)
 
-[**Open the site**](https://fishing-cat-data.pages.dev) · [Wiki](https://github.com/Ginger-Hermit/Fishing-cat-data/wiki) · [Update history](CHANGELOG.md)
+[**Open the site**](https://roblox-clan-tracker.pages.dev) · [Wiki](https://github.com/Ginger-Hermit/Fishing-cat-data/wiki) · [Update history](CHANGELOG.md)
 
-<img src="images/clan-members.png" alt="A clan sheet made by Fishing Cat Data" width="520">
+<img src="images/clan-members.png" alt="A clan sheet made by Roblox Clan Tracker" width="520">
 
 </div>
 
-Turns clan screenshots or a video from any Roblox game into a ready-to-use Excel sheet: Rank, Username, Role and Points, with optional week-to-week change. It also reads photos of household bills (power, gas, water, internet, phone and more) into a sheet.
+Turns clan screenshots or a video from any Roblox game into a ready-to-use Excel sheet: Rank, Username, Role and Points, with optional week-to-week change.
 
 > [!NOTE]
 > **Built entirely by Claude, an AI.** The author gave the ideas and tested it.
@@ -33,7 +33,7 @@ Turns clan screenshots or a video from any Roblox game into a ready-to-use Excel
 ## How it works
 ```mermaid
 flowchart LR
-  A[Screenshots, video or bill photos] --> B[Your AI key]
+  A[Screenshots or video] --> B[Your AI key]
   B --> C[AI reads the rows]
   C --> D[You check and fix the table]
   D --> E[Excel sheet]
@@ -61,9 +61,8 @@ flowchart LR
 - Remembers your last sheet on this device so you don't have to pick it again (names and points only). Tap **Remove** to forget it.
 - Themes (Auto, Light, Dark, Ocean, Forest, Berry) and **Large text**, in the **Settings** tab.
 - A GitHub link on the Home tab, where this guide lives.
-- **Home tab** that explains what the page does, then **Roblox clan sheet** and **Bills** tabs for the two tools.
-- **Bills tab:** add photos of household bills (power, gas, water, internet, phone and more) and get a sheet with one row per charge and a **Summary** tab. Usage is turned into kWh (from MJ, therms, or gas volume using the factors printed on the bill) so bills can be compared. Money is kept in the bill's own currency. Bills are private: the whole photo goes to the AI company you pick, so only upload your own.
-- **Discord tab:** posts a clan sheet, a Bills sheet or your own files to a Discord channel through a webhook link you paste: a table picture, a written breakdown, an optional Excel file and an optional role ping. No AI is used.
+- **Home tab** that explains what the page does, then the **Roblox clan sheet** tab.
+- **Discord tab:** posts a clan sheet or your own files to a Discord channel through a webhook link you paste: a table picture, a written breakdown, an optional Excel file and an optional role ping. No AI is used.
 - The update history is in [CHANGELOG.md](CHANGELOG.md), one plain-English entry per change.
 - Live steps with a timer under **Make my sheet**, and a **Log** box that opens by itself during a run on both tabs, with a **Copy bug report** button. A red **Copy error** button shows under any error.
 - Optional **Clan name** box, optional **Remember my key**, and a banner when a new version is out.
@@ -104,7 +103,7 @@ flowchart LR
 - [developer/HOW_TO_BE_LAZY_WITH_CLAUDE.md](developer/HOW_TO_BE_LAZY_WITH_CLAUDE.md): how a non-coder got Claude to build all of this, the lazy way, including what went wrong.
 - [developer/HOW_IT_WAS_BUILT.md](developer/HOW_IT_WAS_BUILT.md): how the whole page was built, step by step, in plain words.
 - [developer/STRESS_TEST_LOG.md](developer/STRESS_TEST_LOG.md): how the page was stress tested and broken on purpose, what was found, and lessons for future projects.
-- `node tests/rows.test.js` and `node tests/bills.test.js` check how AI replies are read. `node tests/fuzz.js` throws thousands of scrambled replies at the same code. Full history of changes: [CHANGELOG.md](CHANGELOG.md).
+- `node tests/rows.test.js` checks how AI replies are read. `node tests/fuzz.js` throws thousands of scrambled replies at the same code. Full history of changes: [CHANGELOG.md](CHANGELOG.md).
 
 ## Tests (for developers, optional)
 
@@ -118,7 +117,7 @@ To run it from the repo folder:
 It prints an error if a check fails. If LibreOffice isn't installed, the formula checks are skipped and only the points parsing is tested.
 
 **Run by GitHub automatically (free, no tokens):**
-- Every push: `tests/check.py` (syntax, risky code, no inline code or styles), row, bill and fuzz tests, the page in Chrome, Firefox and Safari's engine, `tests/a11y.test.js` (readability in every theme), `tools/attack.py` (break test with a pretend Discord), and a size watch on `index.html`.
+- Every push: `tests/check.py` (syntax, risky code, no inline code or styles), row and fuzz tests, the page in Chrome, Firefox and Safari's engine, `tests/a11y.test.js` (readability in every theme), `tools/attack.py` (break test with a pretend Discord), and a size watch on `index.html`.
 - Every push to main and weekly: CodeQL security scan (results under Security, Code scanning).
 - Weekly: live-site check, written to `developer/LIVE_CHECK_LOG.md`.
 

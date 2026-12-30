@@ -3,12 +3,12 @@
 const path = require("path");
 const pw = require("playwright");
 const URL = "file://" + path.resolve(__dirname, "..", "index.html");
-const MUST = { t1: ["#key"], t3: ["summary(2Add bills)"], t6: ["#hookbox", "#dcgo"], t5: ["summary(UpdatesRefresh and l)"] };
+const MUST = { t1: ["#key"], t6: ["#hookbox", "#dcgo"], t5: ["summary(UpdatesRefresh and l)"] };
 (async () => {
   const browser = await pw.chromium.launch(), bad = [];
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   await page.goto(URL);
-  for (const id of await page.$$eval(".tabs.main .tab", (b) => b.map((x) => x.id))) {
+  for (const id of await page.$$eval(".tabs.main .tab[id]", (b) => b.map((x) => x.id))) {
     await page.click("#" + id); await page.waitForTimeout(150);
     await page.evaluate(() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); });
     const seen = new Set();
@@ -28,8 +28,8 @@ const MUST = { t1: ["#key"], t3: ["summary(2Add bills)"], t6: ["#hookbox", "#dcg
     if (seen.size < 5) bad.push(id + ": only " + seen.size + " keyboard stops");
   }
   await page.click("#t0"); await page.waitForTimeout(150);
-  await page.click("details:has(.dc-bill) > summary"); await page.waitForTimeout(100); await page.focus(".dc-bill"); await page.keyboard.press("Enter"); await page.waitForTimeout(150);
-  if (!(await page.isVisible("#billtab"))) bad.push("Home: Enter on the Bills card did not open Bills");
+  await page.click("details:has(.dc-sheet) > summary"); await page.waitForTimeout(100); await page.focus(".dc-sheet"); await page.keyboard.press("Enter"); await page.waitForTimeout(150);
+  if (!(await page.isVisible("#sheet"))) bad.push("Home: Enter on the clan sheet card did not open it");
   await browser.close();
   for (const b of bad) console.log("FAIL " + b);
   console.log(bad.length ? bad.length + " problem(s)." : "PASS keyboard walk on every tab.");

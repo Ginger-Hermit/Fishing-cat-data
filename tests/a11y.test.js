@@ -12,7 +12,7 @@ const THEMES = ["light", "dark", "paper", "sage", "slate", "midnight"];
     await page.goto(URL);
     await page.evaluate((t) => localStorage.setItem("fcd_theme", t), th);
     await page.reload();
-    const tabs = await page.$$eval(".tabs.main .tab", (b) => b.map((x) => x.id));
+    const tabs = await page.$$eval(".tabs.main .tab[id]", (b) => b.map((x) => x.id));
     await page.addScriptTag({ path: AXE });
     for (const id of tabs) {
       await page.click("#" + id); await page.waitForTimeout(100);
@@ -29,14 +29,14 @@ const THEMES = ["light", "dark", "paper", "sage", "slate", "midnight"];
   // big text: a 390px phone zoomed to 150% is 260px wide; nothing may scroll sideways
   const big = await browser.newPage({ viewport: { width: 260, height: 844 } });
   await big.goto(URL);
-  for (const id of await big.$$eval(".tabs.main .tab", (b) => b.map((x) => x.id))) {
+  for (const id of await big.$$eval(".tabs.main .tab[id]", (b) => b.map((x) => x.id))) {
     await big.click("#" + id); await big.waitForTimeout(150);
     const w = await big.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (w > 0) seen.set("big " + id, "big text/" + id + ": scrolls sideways by " + w + "px");
   }
   // easier reading (wider spacing) must not push anything sideways either
   await big.evaluate(() => localStorage.setItem("fcd_read", "easy")); await big.reload();
-  for (const id of await big.$$eval(".tabs.main .tab", (b) => b.map((x) => x.id))) {
+  for (const id of await big.$$eval(".tabs.main .tab[id]", (b) => b.map((x) => x.id))) {
     await big.click("#" + id); await big.waitForTimeout(150);
     const w = await big.evaluate(() => document.documentElement.scrollWidth - innerWidth);
     if (w > 0) seen.set("easy " + id, "easier reading/" + id + ": scrolls sideways by " + w + "px");

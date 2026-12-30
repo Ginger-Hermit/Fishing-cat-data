@@ -11,9 +11,9 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check fishing-cat-data.pages.dev
+      - name: Check roblox-clan-tracker.pages.dev
         run: |
-          SITE=https://fishing-cat-data.pages.dev
+          SITE=https://roblox-clan-tracker.pages.dev
           WANT=$(tr -d '[:space:]' < version.txt)
           R=""
           if curl -fsS -m 30 -D head.txt -o page.html "$SITE/?t=$(date +%s)"; then

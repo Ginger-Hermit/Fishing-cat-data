@@ -1,6 +1,6 @@
 # Security
 
-Plain facts about what Fishing Cat Data does with your data.
+Plain facts about what Roblox Clan Tracker does with your data.
 
 > [!NOTE]
 > **In short**
@@ -39,7 +39,7 @@ Anything else is blocked by the browser. A new website needs an edit to `_header
 - Checked on GitHub: CodeQL security scan (every push and weekly), break test `tools/attack.py` and readability test after every push, live-site check weekly (`developer/LIVE_CHECK_LOG.md`).
 
 ## Real page or copy
-The only official address is **https://fishing-cat-data.pages.dev**. A copy could be changed to steal keys. The page shows a red warning and locks the key box if opened from another address, but copies can remove that, so check the address yourself.
+The only official address is **https://roblox-clan-tracker.pages.dev**. A copy could be changed to steal keys. The page shows a red warning and locks the key box if opened from another address, but copies can remove that, so check the address yourself.
 
 ## Repo protections
 Secret scanning and push protection are on for the repo, so GitHub blocks pushes that contain a real-looking key.

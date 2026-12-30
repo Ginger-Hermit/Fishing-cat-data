@@ -32,7 +32,7 @@ out.push("Size: app.js " + Math.round(js.length / 1024) + " KB, style.css " + Ma
   const b = await pw.chromium.launch({ args: ["--disable-gpu"] }), p = await b.newPage({ viewport: { width: 390, height: 844 } }), errs = [];
   p.on("pageerror", (e) => errs.push(e.message.slice(0, 80))); p.on("console", (m) => m.type() === "error" && errs.push(m.text().slice(0, 80)));
   const t0 = Date.now(); await p.goto("file://" + path.resolve(__dirname, "..", "index.html")); await p.waitForLoadState("load");
-  const load = Date.now() - t0, tabs = await p.$$eval(".tabs.main .tab", (x) => x.map((y) => y.id)), slow = [];
+  const load = Date.now() - t0, tabs = await p.$$eval(".tabs.main .tab[id]", (x) => x.map((y) => y.id)), slow = [];
   for (const id of tabs) { const t = Date.now(); await p.click("#" + id); await p.evaluate(() => new Promise((r) => requestAnimationFrame(() => r()))); const d = Date.now() - t; if (d > 150) slow.push(id + " " + d + "ms"); }
   const nodes = await p.evaluate(() => document.querySelectorAll("*").length);
   out.push("Speed: page load " + load + " ms" + (load > 1500 ? " (SLOW)" : "") + ", " + nodes + " elements");

@@ -14,7 +14,7 @@ const newest = (re) => Object.keys(pw.devices).filter((k) => re.test(k)).sort((a
       const opts = look === "bigtext" ? { ...dev, viewport: { width: Math.round(dev.viewport.width / 1.5), height: Math.round(dev.viewport.height / 1.5) }, deviceScaleFactor: dev.deviceScaleFactor * 1.5 } : { ...dev, colorScheme: look };
       const ctx = await browser.newContext(opts), page = await ctx.newPage();
       await page.goto(URL);
-      for (const tab of ["home", "sheet", "bill", "discord", "help", "settings"]) {
+      for (const tab of ["home", "sheet", "discord", "help", "settings"]) {
         await page.evaluate((t) => { showTab(t); scrollTo(0, 0); }, tab); await page.waitForTimeout(150);
         await page.screenshot({ path: path.join(OUT, `${phone.replace(/ /g, "")}-${look}-${tab}.png`), fullPage: true }); n++;
       }

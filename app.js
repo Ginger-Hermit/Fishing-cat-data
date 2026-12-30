@@ -1,4 +1,4 @@
-// Patch note: The Tip tab is shorter so the tab bar fits on one row.
+// Patch note: The site is now called Roblox Clan Tracker, has a new address, and the Bills tab is gone
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -37,28 +37,26 @@ Answer with ONLY a JSON array, no other text:
 [{"rank": 12, "name": "example_name", "role": "${p.extra ? "value" : "Member"}", "points": "16.6K"}, ...]`;
 }
 // Newest 5 only. The full history is in CHANGELOG.md.
-let lastKind = "sheet";
 function showTab(which) {
-  const shown = { home: "hometab", sheet: "sheet", bill: "billtab", discord: "discordtab", help: "helptab", settings: "settingstab", privacy: "privacytab", safety: "safetytab", legal: "legaltab" };
-  const btn = { home: "t0", sheet: "t1", bill: "t3", discord: "t6", help: "t4", settings: "t5" };
+  const shown = { home: "hometab", sheet: "sheet", discord: "discordtab", help: "helptab", settings: "settingstab", privacy: "privacytab", safety: "safetytab", legal: "legaltab" };
+  const btn = { home: "t0", sheet: "t1", discord: "t6", help: "t4", settings: "t5" };
   for (const k in shown) {
     document.getElementById(shown[k]).style.display = k === which ? "" : "none";
     const b = btn[k] && document.getElementById(btn[k]);
     if (b) { b.classList.toggle("on", k === which); b.setAttribute("aria-selected", k === which); }
   }
   if (which === "discord") document.getElementById("discordtab").appendChild(document.getElementById("logbox"));
-  if (which === "sheet" || which === "bill") { const t = document.getElementById(which === "bill" ? "billtab" : "sheet"); t.appendChild(document.getElementById("logbox")); lastKind = which; }
-  if (which === "discord") { setTimeout(dcPrev); const r = document.querySelector('input[name=dcsrc]:checked'); if (!r) document.querySelector('input[name=dcsrc][value='+(pv ? "sheet" : bp ? "bill" : "files")+']').checked = true; dcShow(); }
+  if (which === "sheet") document.getElementById("sheet").appendChild(document.getElementById("logbox"));
+  if (which === "discord") { setTimeout(dcPrev); const r = document.querySelector('input[name=dcsrc]:checked'); if (!r) document.querySelector('input[name=dcsrc][value='+(pv ? "sheet" : "files")+']').checked = true; dcShow(); }
   if (which === "settings") { renderSaved(); $("wipemsg").textContent = ""; }
-  { const ib = document.getElementById("introbox"), on = which === "sheet" || which === "bill"; ib.style.display = on ? "" : "none"; if (on) { document.getElementById("sampclan").hidden = which === "bill"; document.getElementById("sampbill").hidden = which !== "bill"; document.getElementById("introtxt").textContent = which === "bill" ? "Turns photos of household bills into a sheet with a summary." : "Turns screenshots or a video of your Roblox clan list into an Excel sheet."; } }
-  document.getElementById("keybox").style.display = which === "sheet" || which === "bill" ? "" : "none";
+  { const ib = document.getElementById("introbox"), on = which === "sheet"; ib.style.display = on ? "" : "none"; if (on) { document.getElementById("introtxt").textContent = "Turns screenshots or a video of your Roblox clan list into an Excel sheet."; } }
+  document.getElementById("keybox").style.display = which === "sheet" ? "" : "none";
 }
-document.querySelector(".tabs").setAttribute("role", "tablist");
-["t0", "t1", "t3", "t6", "t4", "t5"].forEach(id => document.getElementById(id).setAttribute("role", "tab"));
+document.querySelector(".tablist").setAttribute("role", "tablist");
+["t0", "t1", "t6", "t4", "t5"].forEach(id => document.getElementById(id).setAttribute("role", "tab"));
 document.getElementById("t0").setAttribute("aria-selected", "true");
 document.getElementById("t0").onclick = () => showTab("home");
 document.getElementById("t1").onclick = () => showTab("sheet");
-document.getElementById("t3").onclick = () => showTab("bill");
 document.getElementById("t6").onclick = () => showTab("discord");
 document.getElementById("t4").onclick = () => showTab("help");
 document.getElementById("t5").onclick = () => showTab("settings");
@@ -108,7 +106,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.199";
+const BUILD = "1.1.200";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -125,7 +123,7 @@ async function checkUpdate() {
     if (!r.ok) return;
     const v = (await r.text()).trim();
     if (!/^[\w.-]{1,40}$/.test(v) || v === BUILD) return;
-    const busy = running || images.length > 0 || billPics.length > 0 || !!pv || !!bp; // never reload mid-run or while a checked list is on screen
+    const busy = running || images.length > 0 || !!pv; // never reload mid-run or while a checked list is on screen
     if (document.getElementById("autoref").checked && !busy) {
       lsSet("fcd_justupdated", "1");
       const nv = document.getElementById("newver"); nv.textContent = "Updating to the newest version in 3 seconds..."; nv.style.display = "block";
@@ -206,15 +204,12 @@ function showCount(id, n, clear) {
   box.replaceChildren(span, b);
 }
 // running = an AI run is in progress: every start button and the company list stay locked until it ends.
-let running = false, billPics = [];
+let running = false;
 function refresh() {
   showCount("list", images.length, () => { images = []; $("files").value = ""; refresh(); });
-  showCount("billlist", billPics.length, () => { billPics = []; $("billfiles").value = ""; refresh(); });
   const key = $("key").value.trim();
   $("go").disabled = running || !(key && images.length);
   $("testgo").disabled = $("go").disabled;
-  $("billgo").disabled = running || !(key && billPics.length);
-  $("billtest").disabled = running || !(key && billPics.length);
   $("provider").disabled = running;
 }
 
@@ -362,7 +357,7 @@ $("remember").onchange = keepKey;
 function bugReport(skipPrivate) {
   const box = $("console"); let t = "";
   box.childNodes.forEach((n) => { if (!(skipPrivate && n.dataset && n.dataset.priv)) t += n.textContent; });
-  return scrub("Fishing Cat Data bug report\n" + new Date().toUTCString() + "\nError shown: " + ($("msg").className.includes("err") ? $("msg").textContent : "none") + "\nBrowser: " + navigator.userAgent + "\nCompany: " + provider() + "\n" + envInfo() + "\n\n" + (t || "(log is empty)"));
+  return scrub("Roblox Clan Tracker bug report\n" + new Date().toUTCString() + "\nError shown: " + ($("msg").className.includes("err") ? $("msg").textContent : "none") + "\nBrowser: " + navigator.userAgent + "\nCompany: " + provider() + "\n" + envInfo() + "\n\n" + (t || "(log is empty)"));
 }
 const bugCopy = async (btn, label) => {
   let done = "Copied! Paste it to Claude";
@@ -388,10 +383,10 @@ $("modelbox").oninput = () => lsSet("fcd_model_" + provider(), $("modelbox").val
 applyProvider(false);
 
 // Warn if this page is opened from anywhere but the real address (a copy could steal keys).
-const REAL_HOST = "fishing-cat-data.pages.dev";
+const REAL_HOST = "roblox-clan-tracker.pages.dev", OLD_HOST = "fishing-cat-data.pages.dev"; // the old address still works
 {
   const h = location.hostname;
-  if (!(location.protocol === "file:" || h === "localhost" || h === REAL_HOST || h.endsWith("." + REAL_HOST))) {
+  if (!(location.protocol === "file:" || h === "localhost" || h === REAL_HOST || h === OLD_HOST || h.endsWith("." + REAL_HOST))) {
     $("fake").style.display = "block";
     $("key").disabled = true;
     $("key").placeholder = "Don't paste your key here";
@@ -904,7 +899,7 @@ function buildWorkbook(EJ, rows, prev, p, when) {
   [20, 62, 20].forEach((w, i) => { hp.getColumn(i + 1).width = w; });
   hp.getCell("A1").value = "Help"; hp.getCell("A1").font = { bold: true, size: 18, color: { argb: NAVY } }; hp.getRow(1).height = 30;
   hp.mergeCells("A2:C2");
-  hp.getCell("A2").value = KEY([["• Points reset every " + DN + ", so each week starts from 0.\n• Gold, silver, bronze = top 3. "], ["Green = went up.", GRN, 1], [" "], ["Red = went down.", RED, 1], [" Grey = left the clan.\n• Made with Fishing Cat Data."]]);
+  hp.getCell("A2").value = KEY([["• Points reset every " + DN + ", so each week starts from 0.\n• Gold, silver, bronze = top 3. "], ["Green = went up.", GRN, 1], [" "], ["Red = went down.", RED, 1], [" Grey = left the clan.\n• Made with Roblox Clan Tracker."]]);
   hp.getCell("A2").alignment = { wrapText: true, vertical: "middle", indent: 1 }; hp.getCell("A2").fill = fill(BLUE); hp.getRow(2).height = 52;
   let hr = 4;
   const sw = (v, bg, fg) => ({ v, bg, fg });
@@ -987,7 +982,7 @@ function showPrev() {
 $("prevdrop").onclick = () => $("prevfile").click();
 $("prevdrop").ondragover = (e) => e.preventDefault();
 $("prevdrop").ondrop = (e) => { e.preventDefault(); const f = e.dataTransfer.files[0]; if (f) $("prevfile").onchange({ target: { files: [f] } }); };
-for (const id of ["drop", "prevdrop", "billdrop"]) {
+for (const id of ["drop", "prevdrop"]) {
   const el = $(id);
   el.setAttribute("role", "button"); el.tabIndex = 0;
   el.onkeydown = (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); el.click(); } };
@@ -1062,15 +1057,6 @@ async function toPic(f) {
     return { type: "image/jpeg", data: out };
   } catch (e) { throw new Error('The picture "' + tidy(f.name, 40) + '" could not be opened. Tap Clear and add the others again.'); }
 }
-// A PDF is sent as it is (Gemini and Anthropic read PDFs themselves).
-function pdfPart(f) {
-  return new Promise((ok, bad) => {
-    const r = new FileReader();
-    r.onload = () => ok({ type: "application/pdf", data: String(r.result).split(",")[1] });
-    r.onerror = () => bad(new Error('The PDF "' + tidy(f.name, 40) + '" could not be opened. Tap Clear and add the others again.'));
-    r.readAsDataURL(f);
-  });
-}
 // Pictures made from each file are kept, so a file is only read once per run.
 const picCache = new WeakMap();
 // Developer mode: add ?dev to the address. Shows each still sent to the AI and the AI's raw reply.
@@ -1111,7 +1097,7 @@ const devReply = (text) => { if (DEV) clog("Developer, raw AI reply:\n" + String
 async function collectPictures(images) {
   const pics = [], ft = Math.max(0, ...images.map((f) => Number(f.lastModified) || 0)); readStamp = ft > 0 && ft <= Date.now() ? ft : 0; if (prevMap && prevMap.raw) { prevMap = dayBase(prevMap.raw); showPrev(); }
   for (const f of images) {
-    if (!picCache.has(f)) picCache.set(f, f.type.startsWith("video/") ? await videoFrames(f) : f.type === "application/pdf" ? [await pdfPart(f)] : [await toPic(f)]);
+    if (!picCache.has(f)) picCache.set(f, f.type.startsWith("video/") ? await videoFrames(f) : [await toPic(f)]);
     pics.push(...picCache.get(f));
   }
   if (pics.length > 100) throw new Error("Too many pictures (" + pics.length + "). The most is 100. Use one video, or fewer screenshots.");
@@ -1178,7 +1164,7 @@ async function postJson(url, headers, body) {
 
 const ASKERS = {
   anthropic: async (key, model, pics) => {
-    const content = pics.map(p => ({ type: p.type === "application/pdf" ? "document" : "image", source: { type: "base64", media_type: p.type, data: p.data } }));
+    const content = pics.map(p => ({ type: "image", source: { type: "base64", media_type: p.type, data: p.data } }));
     content.push({ type: "text", text: PROMPT });
     const d = await postJson("https://api.anthropic.com/v1/messages", {
       "content-type": "application/json",
@@ -1192,7 +1178,7 @@ const ASKERS = {
     const parts = pics.map(p => ({ inline_data: { mime_type: p.type, data: p.data } }));
     parts.push({ text: PROMPT });
     const d = await postJson("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(model) + ":generateContent",
-      { "content-type": "application/json", "x-goog-api-key": key }, { contents: [{ parts }], generationConfig: PROMPT === BILL_PROMPT ? { thinkingConfig: { thinkingLevel: "low" }, maxOutputTokens: 8192, responseMimeType: "application/json" } : { thinkingConfig: { thinkingLevel: "low" } } });
+      { "content-type": "application/json", "x-goog-api-key": key }, { contents: [{ parts }], generationConfig: { thinkingConfig: { thinkingLevel: "low" } } });
     const first = (d.candidates || [])[0];
     return ((first && first.content && first.content.parts) || []).map(p => p.text || "").join("\n");
   }
@@ -1467,7 +1453,7 @@ async function tablePic(title, sub, cols, rows) {
   cols.forEach((c, i) => put(c.h, i, tableY + HD / 2, lift(0.55), true, 18));
   rows.forEach((r, k) => { const y = tableY + HD + k * RH; g.fillStyle = r.bg || (k % 2 ? mix(0.58) : mix(0.46)); g.fillRect(x0, y, w0, RH);
     r.c.forEach((cell, i) => { const a = Array.isArray(cell) ? cell : [cell, "#ffffff"]; put(a[0], i, y + RH / 2, a[1], a[2] || r.b, 24); }); });
-  g.restore(); g.textAlign = "center"; g.fillStyle = lift(0.45); g.font = "16px " + FONT; g.fillText("Made with Fishing Cat Data", W / 2, H - 28);
+  g.restore(); g.textAlign = "center"; g.fillStyle = lift(0.45); g.font = "16px " + FONT; g.fillText("Made with Roblox Clan Tracker", W / 2, H - 28);
   return await new Promise((ok, no) => cv.toBlob((b) => (b ? ok(b) : no(new Error("The picture could not be drawn."))), "image/png"));
 }
 const chCell = (n, b) => { const sg = (v) => (v > 0 ? "+" : "-") + Math.round(Math.abs(v)).toLocaleString("en-US"); if (typeof b !== "number") return ["new", "#7fc4ff"]; return n - b > 0 ? [sg(n - b), "#6dd47e"] : n - b < 0 ? [sg(n - b), "#ff7a7a"] : ["-", "#b9b3c4"]; };
@@ -1519,7 +1505,7 @@ function sameDayFix(sh) {
   return { ...sh, any: true, items: sh.items.map((r) => { const v = m.get(r.name.toLowerCase()); return { ...r, b: typeof v === "number" ? v : null }; }) };
 }
 async function fileParts(xf, pf) {
-  const files = []; let text = "Fishing Cat Data";
+  const files = []; let text = "Roblox Clan Tracker";
   if (xf) {
     const sh0 = await readSheet(await xf.arrayBuffer()).catch(() => { throw new Error("That Excel file could not be read. Use a sheet this page made."); }), sh = sameDayFix(sh0), f = (n) => Math.round(n).toLocaleString("en-US"), tot = sh.items.reduce((t, r) => t + r.n, 0);
     text = dcBreakdown(sh, f);
@@ -1547,19 +1533,10 @@ $("shpost").onclick = async () => {
     say(files.length && !sent ? "Posted the message, but the files could not go." : "Posted.");
   } catch (err) { clog("Stopped: " + why(err)); say(plain(err)); }
 };
-async function billPic(bills) {
-  const out = [], MAX = 60;
-  bills.forEach((b) => { const cur = b.currency ? b.currency + " " : "";
-    out.push({ c: [(b.supplier || "Bill") + (b.billDate ? " · " + b.billDate : ""), ""], b: true, bg: "#2b2d31" });
-    b.lines.forEach((l) => out.push({ c: [String(l.charge || l.type), l.amount !== null && l.amount !== undefined ? cur + Number(l.amount).toFixed(2) : String(l.amountShown || "")] }));
-    if (b.total !== null && b.total !== undefined) out.push({ c: ["Total on the bill", cur + b.total], b: true }); });
-  if (out.length > MAX) { const n = out.length - MAX; out.length = MAX; out.push({ c: ["+" + n + " more rows in the sheet", ""] }); }
-  return { blob: await tablePic("Bills", todayText(), [{ h: "Charge", w: 470 }, { h: "Amount", w: 200, a: "r" }], out), name: "Bills.png" };
-}
 const SHEET_RE = /^https:\/\/(docs\.google\.com\/spreadsheets\/|onedrive\.live\.com\/|1drv\.ms\/|[\w-]+\.sharepoint\.com\/)[\w\-.~/?#=&%+!$,;:]*$/;
 // The sheet link goes in the first part of the message, which is never cut short.
 function withLink(t, pv) { const l = linkLine(pv), i = t.indexOf("\n### "); return i > 0 ? t.slice(0, i) + l + t.slice(i) : t + l; }
-function linkLine(pv) { const v = ($("sheetlink").value || "").trim(); return (SHEET_RE.test(v) ? "\n\ud83d\udcca [Full sheet](<" + v + ">)" : pv && !v && window.fcdGoogleToken && window.fcdGoogleToken() ? "\n\ud83d\udcca Full sheet (link made when you post)" : "") + ($("sitelink").checked ? "\nMade with [Fishing Cat Data](<https://fishing-cat-data.pages.dev>)\n[Code on GitHub](<https://github.com/Ginger-Hermit/Fishing-cat-data>)" : ""); }
+function linkLine(pv) { const v = ($("sheetlink").value || "").trim(); return (SHEET_RE.test(v) ? "\n\ud83d\udcca [Full sheet](<" + v + ">)" : pv && !v && window.fcdGoogleToken && window.fcdGoogleToken() ? "\n\ud83d\udcca Full sheet (link made when you post)" : "") + ($("sitelink").checked ? "\nMade with [Roblox Clan Tracker](<https://roblox-clan-tracker.pages.dev>)\n[Code on GitHub](<https://github.com/Ginger-Hermit/Fishing-cat-data>)" : ""); }
 try { $("sitelink").checked = lsGet("fcd_sitelink") !== "0"; } catch (e) { $("sitelink").checked = true; }
 $("sitelink").onchange = () => { try { lsSet("fcd_sitelink", $("sitelink").checked ? "1" : "0"); } catch (e) {} dcPrev(); };
 function dcPrev() {
@@ -1568,7 +1545,7 @@ function dcPrev() {
   $("dcprev").style.display = v === "sheet" || fp ? "" : "none"; box.replaceChildren();
   if (v !== "sheet" && !fp) return;
   { const hd = document.createElement("div"), av = document.createElement("span"), nm = document.createElement("b"), tg = document.createElement("span"), tm = document.createElement("span");
-    hd.className = "dchead"; av.className = "dcav"; av.textContent = "\ud83d\udc31"; nm.textContent = "Fishing Cat Data"; tg.className = "dctag"; tg.textContent = "APP"; tm.className = "dctime"; tm.textContent = "Today at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+    hd.className = "dchead"; av.className = "dcav"; av.textContent = "\ud83d\udc31"; nm.textContent = "Roblox Clan Tracker"; tg.className = "dctag"; tg.textContent = "APP"; tm.className = "dctime"; tm.textContent = "Today at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     hd.append(av, nm, tg, tm); box.appendChild(hd); }
   const src = fp ? withLink(fp.text, true) : pv ? hookText(false) + linkLine(true) : "Example (made-up players). Yours shows here after you make a clan sheet.\n**Clan Members**\n4 members, about 21,000 points each\n**What changed**\n**Whole clan: +8,040 points**\nWent up (2)\n```\n+ Ann: 217,210 → 223,800 (+6,590)\n+ Bo: 205,560 → 207,000 (+1,440)\n```\nNew (1)\n```\n+ Dee: 5,700 points\n```";
   let code = null, diff = false;
@@ -1587,9 +1564,9 @@ $("sheetlink").oninput = () => { const v = $("sheetlink").value.trim(); $("sheet
 $("sheetlinkkeep").onchange = keepLink;
 function dcLabel() { const c = hooksGet().find((h) => h.u === hookGet()); $("dcgo").textContent = c ? "Post to " + c.n : "Post"; }
 const dcShow = () => {
-  $("dcosheet").style.display = pv ? "" : "none"; $("dcobill").style.display = bp ? "" : "none";
-  $("dcsubsheet").textContent = pv ? "Made this visit, " + pv.rows.filter((r) => String(r.name).trim()).length + " members" : ""; $("dcsubbill").textContent = bp ? "Made this visit" : "";
-  let r = document.querySelector("input[name=dcsrc]:checked"); if (!r || (r.value === "sheet" && !pv) || (r.value === "bill" && !bp)) { r = document.querySelector("input[name=dcsrc][value=" + (pv ? "sheet" : bp ? "bill" : "files") + "]"); r.checked = true; }
+  $("dcosheet").style.display = pv ? "" : "none";
+  $("dcsubsheet").textContent = pv ? "Made this visit, " + pv.rows.filter((r) => String(r.name).trim()).length + " members" : "";
+  let r = document.querySelector("input[name=dcsrc]:checked"); if (!r || (r.value === "sheet" && !pv)) { r = document.querySelector("input[name=dcsrc][value=" + (pv ? "sheet" : "files") + "]"); r.checked = true; }
   $("dcfiles").style.display = r.value === "files" ? "" : "none"; dcLabel(); dcPrev();
 };
 document.querySelectorAll("input[name=dcsrc]").forEach((r) => { r.onchange = dcShow; }); try { dcShow(); } catch (e) {}
@@ -1603,14 +1580,13 @@ $("dcgo").onclick = () => {
   const v = document.querySelector("input[name=dcsrc]:checked").value, say = (t) => { $("hookmsg").textContent = t; };
   say("");
   if (v === "files") { $("shpost").click(); return; }
-  if (v === "bill") { if (!bp) { say("Read your bills first (Bills tab)."); return; } bpPost(); return; }
   if (!pv) { say("No clan sheet since the page loaded. Make one, or pick My own files above and choose your saved sheet."); return; }
   pvPost();
 };
 $("hooktest").onclick = async () => {
   const v = $("hookbox").value.trim(); if (HOOK_RE.test(v)) setHook(v); renderSaved();
   $("hookchk").textContent = "Sending...";
-  try { await hookPost("Fishing Cat Data test: this link works."); $("hookchk").textContent = "Worked. Check Discord."; } catch (e) { $("hookchk").textContent = plain(e); }
+  try { await hookPost("Roblox Clan Tracker test: this link works."); $("hookchk").textContent = "Worked. Check Discord."; } catch (e) { $("hookchk").textContent = plain(e); }
 };
 function hookText(compact) {
   const pm = seasonFix(fixNames(prevMap, pv.rows), pv.rows), rows = pv.rows.filter((r) => String(r.name).trim()), f = (n) => Math.round(n).toLocaleString("en-US"), sg = (n) => (n > 0 ? "+" : n < 0 ? "-" : "") + f(Math.abs(n));
@@ -1747,329 +1723,6 @@ $("go").onclick = async () => {
   } finally {
     running = false;
     refresh();
-  }
-};
-// ---- Energy bills: the AI copies what is printed, the sheet does the sums ----
-const BILL_PROMPT = `These photos show one or more household bills (electricity, gas, water, internet, phone, rates, insurance or similar). One bill may cover several photos.
-Copy what is printed. Do not do any sums or conversions yourself. Never guess; use "" if something is not shown or not readable.
-Do NOT copy the customer's name, address, account or customer numbers, or bank details.
-Answer with ONLY one JSON object, no other text:
-{"bills": [{
-"supplier": "company name",
-"country": "country the bill is from, if clear",
-"currency": "3-letter code such as NZD, AUD, GBP, USD, EUR, if clear",
-"decimal_mark": "." or "," (whichever this bill uses for decimals),
-"bill_date": "as printed",
-"due_date": "as printed",
-"period_days": "number of days the bill covers, only if printed",
-"estimated": true or false (does the bill say a reading is estimated?),
-"total_due": "the total amount due, as printed",
-"lines": [{"energy": "electricity" or "gas" or "other", "kind": "only for a bill that is not electricity or gas: one word such as water, internet, phone, rates, insurance, waste or other; otherwise empty", "charge": "name of the charge as printed", "used": "quantity as printed, number only", "unit": "unit of the quantity used, as printed, e.g. kWh, MJ, m3, therms, CCF, days. Not the price rate (never c/kWh, c/unit or c/day)", "kwh_printed": "the kWh figure for this line, if the bill prints one and the unit is not already kWh", "calorific_value": "if printed", "correction_factor": "if printed", "therm_factor": "the BTU or therm factor, if printed", "amount": "money amount for this line as printed, with a minus sign if it is a credit or discount"}],
-"notes": ["up to 4 short plain sentences about what this bill shows: what kind of bill it is, which charge is the biggest, any discount and its deadline, any estimated reading. No advice. No sums of your own."]
-}]}
-List every charge line, including daily or fixed charges, discounts, taxes and levies. Do not list payments, opening balances or the total as lines.`;
-// Read a number as printed. mark is the bill's decimal mark ("." or ","). Credits (cr, minus, brackets) are negative.
-function parseNum(v, mark) {
-  const s = tidy(v, 30).replace(/(\d)[ \u00a0\u202f'\u2019](?=\d{3}(?!\d))/g, "$1"), m = s.match(/\d[\d.,]*|[.,]\d+/);
-  if (!m) return null;
-  const neg = /^\(.*\)$/.test(s) || /(^|[^a-z])cr\b/i.test(s) || /(^|[^a-z])[-−]\D{0,5}$/i.test(s.slice(0, m.index)) || /[-−]\s*$/.test(s);
-  let t = m[0].replace(/[.,]+$/, "");
-  if (mark !== "," && mark !== ".") mark = /^\d{1,3}(\.\d{3}){2,}(,\d+)?$/.test(t) || t.lastIndexOf(",") > t.lastIndexOf(".") && (t.includes(".") || /,\d{1,2}$/.test(t)) ? "," : ".";
-  t = mark === "," ? t.replace(/\./g, "").replace(",", ".") : t.replace(/,/g, "");
-  if (!/^(\d+(\.\d+)?|\.\d+)$/.test(t)) return null;
-  return (neg ? -1 : 1) * parseFloat(t);
-}
-// How each unit becomes kWh: [what to add to the Excel formula, plain words]. Fixed physics only; gas volume needs the bill's own factors.
-const KWH_RULES = { kwh: ["", "as shown"], wh: ["/1000", "Wh ÷ 1000"], mwh: ["*1000", "MWh × 1000"], mj: ["/3.6", "MJ ÷ 3.6"], gj: ["*1000/3.6", "GJ × 1000 ÷ 3.6"], therms: ["*29.3071", "therms × 29.3071"], therm: ["*29.3071", "therms × 29.3071"] };
-const NOT_ENERGY = ["", "day", "days", "month", "months", "each", "kw", "kva", "tag", "tage", "monat", "jour", "jours", "mois", "dia", "dias", "d\u00edas", "mes", "giorni", "dag", "dagen"];
-function kwhFor(line, mark) {
-  const u = tidy(line.unit, 14).toLowerCase().replace(/[\s.]/g, "").replace("³", "3").replace(/^(c|p|ct|cts|cents?|pence|[$€£¢]|nzd|aud|usd|gbp|eur)(\/|per)/, ""); // a price rate like c/unit or c/day: use the unit after the slash
-  const printed = parseNum(line.kwh_printed, mark), cv = parseNum(line.calorific_value, mark), cf = parseNum(line.correction_factor, mark), tf = parseNum(line.therm_factor, mark);
-  if (KWH_RULES[u]) return { add: KWH_RULES[u][0], how: KWH_RULES[u][1] };
-  if ((u === "units" || u === "unit") && line.energy === "electricity") return { add: "", how: "units = kWh" };
-  if (printed !== null && printed >= 0) return { value: printed, how: "kWh printed on the bill" };
-  // Factors must look like real ones, or the row is flagged instead. Heat value: 30-50 means MJ per m3, 8-14 means kWh per m3.
-  const fine = (x, lo, hi) => x !== null && x >= lo && x <= hi, cfOk = cf === null || fine(cf, 0.8, 1.2);
-  if (["m3", "cubicmetres", "cubicmeters"].includes(u) && cfOk && (fine(cv, 30, 50) || fine(cv, 8, 14))) { const mj = cv >= 30; return { add: "*" + (cf || 1) + "*" + cv + (mj ? "/3.6" : ""), how: "m\u00b3 \u00d7 " + (cf ? cf + " \u00d7 " : "") + cv + (mj ? " \u00f7 3.6" : "") + " (factors from the bill)" }; }
-  if ((u === "ccf" || u === "mcf") && fine(tf, 0.8, 1.3)) return { add: (u === "mcf" ? "*10" : "") + "*" + tf + "*29.3071", how: u.toUpperCase() + " \u00d7 " + (u === "mcf" ? "10 \u00d7 " : "") + tf + " \u00d7 29.3071 (factor from the bill)" };
-  if (NOT_ENERGY.includes(u)) return { how: "" };
-  return { how: "check: can't turn " + (tidy(line.unit, 14) || "this unit") + " into kWh", check: true };
-}
-function parseBills(text) {
-  text = String(text ?? "").slice(0, 100000);
-  let d = null, cut = false;
-  try { d = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1)); } catch (e) { d = closeCut(text.slice(text.indexOf("{"))); cut = !!d; }
-  const list = d && (Array.isArray(d.bills) ? d.bills : [d]);
-  const bills = (list || []).filter(b => b && typeof b === "object" && Array.isArray(b.lines)).slice(0, 12).map(b => {
-    const mark = b.decimal_mark === "," || b.decimal_mark === "." ? b.decimal_mark : "";
-    const counted = new Set(); // several charges can be priced on the same usage (a levy per kWh): count that usage once
-    const lines = b.lines.filter(l => l && typeof l === "object" && (tidy(l.charge, 60) || tidy(l.amount, 30))).slice(0, 60).map(l => {
-      const energy = /^elec/i.test(tidy(l.energy, 20)) ? "electricity" : /^gas/i.test(tidy(l.energy, 20)) ? "gas" : "other";
-      const kind = energy === "other" ? tidy(l.kind, 20).toLowerCase().replace(/[^a-z]/g, "") : "";
-      let k = kind ? { how: "" } : kwhFor({ unit: l.unit, energy, kwh_printed: l.kwh_printed, calorific_value: l.calorific_value, correction_factor: l.correction_factor, therm_factor: l.therm_factor }, mark);
-      const amount = parseNum(l.amount, mark), used = parseNum(l.used, mark);
-      if (k.add !== undefined || k.value !== undefined) {
-        const same = energy + "|" + (k.value !== undefined ? "kwh" + k.value : used + tidy(l.unit, 14).toLowerCase());
-        if (counted.has(same)) k = { how: "same usage as an earlier row: not counted twice" };
-        counted.add(same);
-      }
-      const bad = amount === null ? "check: amount not read" : (k.add !== undefined && used === null ? "check: amount used not read" : "");
-      return { type: energy === "electricity" ? "Electricity" : energy === "gas" ? "Gas" : kind ? kind[0].toUpperCase() + kind.slice(1) : "Other", charge: tidy(l.charge, 60), usedShown: tidy(l.used, 30), unit: tidy(l.unit, 14), used, k, how: [k.how, bad].filter(Boolean).join("; "), amountShown: tidy(l.amount, 30), amount, check: !!(k.check || bad) };
-    });
-    return { supplier: tidy(b.supplier, 50) || "Not read", country: tidy(b.country, 30), currency: tidy(b.currency, 6).toUpperCase(), billDate: tidy(b.bill_date, 30), dueDate: tidy(b.due_date, 30), days: parseNum(b.period_days, mark), estimated: b.estimated === true ? "Yes" : b.estimated === false ? "No" : "", totalShown: tidy(b.total_due, 30), total: parseNum(b.total_due, mark), lines, notes: (Array.isArray(b.notes) ? b.notes : []).map(n => tidy(n, 220)).filter(Boolean).slice(0, 4) };
-  }).filter(b => b.lines.length);
-  if (!bills.length) throw new Error("The AI did not find any bill charges. Try a clearer, straight-on photo of the whole bill.");
-  bills.cut = cut;
-  return bills;
-}
-// A cut-off reply: keep everything up to the last complete "}" and close what is still open.
-function closeCut(t) {
-  for (let end = t.lastIndexOf("}"), n = 0; end > 0 && n < 200; end = t.lastIndexOf("}", end - 1), n++) {
-    const s = t.slice(0, end + 1), open = []; let q = false;
-    for (let i = 0; i < s.length; i++) {
-      const c = s[i];
-      if (q) { if (c === "\\") i++; else if (c === '"') q = false; }
-      else if (c === '"') q = true;
-      else if (c === "{" || c === "[") open.push(c === "{" ? "}" : "]");
-      else if (c === "}" || c === "]") open.pop();
-    }
-    if (q) continue;
-    try { return JSON.parse(s + open.reverse().join("")); } catch (e) {}
-  }
-  return null;
-}
-function buildBillBook(EJ, bills, when) {
-  const wb = new EJ.Workbook();
-  wb.calcProperties.fullCalcOnLoad = true;
-  const NAVY = "FF1F3864", GREY = "FF7F7F7F", LINE = { style: "thin", color: { argb: "FFD0D5DD" } }, box = { left: LINE, right: LINE, top: LINE, bottom: LINE };
-  const fill = (c) => ({ type: "pattern", pattern: "solid", fgColor: { argb: c } });
-  const headCell = (c, t) => { c.value = t; c.font = { bold: true, color: { argb: "FFFFFFFF" } }; c.fill = fill(NAVY); c.border = box; c.alignment = { vertical: "middle", wrapText: true }; };
-  const title = (ws, t, sub) => { ws.getCell("A1").value = t; ws.getCell("A1").font = { bold: true, size: 16, color: { argb: NAVY } }; ws.getCell("A2").value = sub; ws.getCell("A2").font = { color: { argb: GREY } }; };
-  const INK = "FF1F2937", SOFT = "FFF5F7FA", GRN = "FF2E6B3F", GRNF = "FFEAF4EC";
-  const rich = (parts) => ({ richText: parts.map(([text, c, b]) => ({ text, font: { size: 10, bold: !!b, color: { argb: c || INK } } })) });
-  const strip = (sh, last, parts, h) => { sh.mergeCells("A2:" + last + "2"); const c = sh.getCell("A2"); c.value = rich(parts); c.fill = fill(SOFT); c.alignment = { wrapText: true, vertical: "middle", indent: 1 }; sh.getRow(2).height = h; sh.getRow(1).height = 30; sh.getCell("A1").alignment = { vertical: "middle" }; };
-  const BANDS = ["FFEAF0FA", "FFFFF8E5", "FFF0EAF7", "FFFDEBE4"];
-  const sm = wb.addWorksheet("Summary");
-  const ws = wb.addWorksheet("Bills", { views: [{ state: "frozen", ySplit: 3 }] });
-  [7, 24, 14, 16, 16, 12, 30, 14, 9, 13, 14, 40, 16, 15, 10].forEach((w, i) => { ws.getColumn(i + 1).width = w; });
-  const count = bills.reduce((t, b) => t + b.lines.length, 0);
-  title(ws, "Bills", "");
-  strip(ws, "O", [["How to read  ", NAVY, 1], [bills.length + (bills.length === 1 ? " bill" : " bills") + ", " + count + " charges read on " + when + ". One row per charge on the bill. Always check the numbers against the paper bill.\n"], ["Grey small text", GREY, 1], [" = exactly what the bill printed.   "], ["Bold number", INK, 1], [" = the number used for the sums.   "], ["Green columns", GRN, 1], [" = worked out by the sheet.   "], ["Red", "FF9C0006", 1], [" = check this one.   Each bill has its own row colour."]], 52);
-  ["Bill", "Supplier", "Country", "Bill date", "Due date", "Type", "Charge", "Used (printed)", "Unit", "Used", "Used in kWh", "Note", "Amount (printed)", "Amount", "Currency"].forEach((h, i) => { const c = ws.getCell(3, i + 1); headCell(c, h); c.alignment = { vertical: "middle", horizontal: "center", wrapText: true }; if (i === 10 || i === 11) c.fill = fill(GRN); else if (i === 7 || i === 12) c.fill = fill("FF5B6B8C"); });
-  ws.getRow(3).height = 38;
-  let n = 3;
-  bills.forEach((b, i) => b.lines.forEach((l) => {
-    n++;
-    [("Bill " + (i + 1)), b.supplier, b.country, b.billDate, b.dueDate, l.type, l.charge, l.usedShown, l.unit, l.used, null, l.how, l.amountShown, l.amount, b.currency].forEach((v, c) => {
-      const cell = ws.getCell(n, c + 1);
-      if (v !== null && v !== "") cell.value = v;
-      cell.border = box; cell.fill = fill(BANDS[i % BANDS.length]); cell.font = { color: { argb: INK } };
-      cell.alignment = { vertical: "middle", horizontal: [0, 8, 9, 10, 12, 13].includes(c) ? "right" : "left", indent: c === 0 || c === 8 ? 0 : 1 };
-      if (c === 7 || c === 12) cell.font = { size: 9, color: { argb: GREY } };
-      if (c === 9 || c === 13) cell.font = { bold: true, color: { argb: INK } };
-      if (/gst|tax|vat/i.test(String(l.charge || ""))) { if (c >= 5 && c <= 6) cell.font = { italic: true, color: { argb: GREY } }; }
-    });
-    ws.getRow(n).height = 20;
-    const k = ws.getCell(n, 11);
-    if (l.k.value !== undefined) k.value = l.k.value;
-    else if (l.k.add !== undefined) k.value = { formula: `IF(J${n}="","",J${n}${l.k.add})` };
-    k.fill = fill(GRNF); k.font = { bold: true, color: { argb: GRN } }; k.alignment = { horizontal: "right", vertical: "middle" };
-    ws.getCell(n, 10).numFmt = "#,##0.##"; k.numFmt = "#,##0.0"; ws.getCell(n, 14).numFmt = "#,##0.00";
-    ws.getCell(n, 12).fill = fill(GRNF); ws.getCell(n, 12).font = l.check ? { bold: true, color: { argb: "FF9C0006" } } : { size: 9, color: { argb: GRN } };
-  }));
-  // Fewer columns on screen. The hidden ones (exactly what the bill printed, and details that repeat on every row) are still there: select the columns either side and Unhide.
-  [3, 5, 8, 13].forEach((c) => { ws.getColumn(c).hidden = true; });
-  ws.getCell("A" + (n + 2)).value = "Columns C, E, H and M are hidden: country, due date and the exact text the bill printed. Select the columns either side and Unhide to see them.";
-  ws.getCell("A" + (n + 2)).font = { italic: true, size: 9, color: { argb: GREY } };
-  ws.autoFilter = `A3:O${n}`;
-  // Summary (first tab): one column per bill, in sections. Numbers are formulas; the plain words come from the AI.
-  sm.getColumn(1).width = 40;
-  bills.forEach((b, i) => { sm.getColumn(i + 2).width = 46; });
-  title(sm, "Summary", "");
-  strip(sm, colL(1 + bills.length), [["How to read  ", NAVY, 1], ["One column per bill. This tab is the answer; the Bills tab lists every charge.\n"], ["White", INK, 1], [" = copied from the bill.   "], ["Green", GRN, 1], [" = worked out by the sheet (fix a number on the Bills tab and it updates).   "], ["Blue", "FF2F5597", 1], [" = plain-words notes written by the AI. Check them, they do not update.   Money is never converted between currencies."]], 84);
-  sm.getRow(3).height = 8;
-  const S = "'Bills'!", R = {}, MONEY = "#,##0.00", KWH = "#,##0.0";
-  let r = 4;
-  const band = (t) => { for (let c = 1; c <= 1 + bills.length; c++) headCell(sm.getCell(r, c), c === 1 ? t : "Bill " + (c - 1)); sm.getRow(r).height = 22; r++; };
-  const line = (key, t, green, fmt, fn) => {
-    if (key) R[key] = r;
-    const c = sm.getCell(r, 1); c.value = t; c.font = { bold: true, color: { argb: green ? GRN : INK } }; c.fill = fill(green ? GRNF : SOFT); c.border = box; c.alignment = { vertical: "middle", indent: 1, wrapText: true };
-    bills.forEach((b, i) => {
-      const x = sm.getCell(r, i + 2), v = fn(b, i + 1, colL(i + 2));
-      if (v !== null && v !== undefined && v !== "") x.value = v;
-      x.border = box; x.numFmt = fmt; x.alignment = { horizontal: "right", vertical: "middle", indent: 1 };
-      if (green) { x.fill = fill(GRNF); x.font = { bold: true, color: { argb: GRN } }; }
-    });
-    r++;
-  };
-  const sum = (id, extra) => ({ formula: `SUMIFS(${S}N:N,${S}A:A,"Bill ${id}"${extra || ""})` });
-  const kwh = (id, type) => ({ formula: `SUMIFS(${S}K:K,${S}A:A,"Bill ${id}",${S}F:F,"${type}")` });
-  band("About the bill");
-  line("", "Supplier", false, "@", (b) => b.supplier);
-  line("", "Country", false, "@", (b) => b.country);
-  line("", "Bill date", false, "@", (b) => b.billDate);
-  line("", "Due date", false, "@", (b) => b.dueDate);
-  line("", "Currency", false, "@", (b) => b.currency);
-  line("days", "Days the bill covers", false, "0", (b) => b.days);
-  band("Does it add up?");
-  line("added", "All charges added up", true, MONEY, (b, id) => sum(id));
-  line("total", "Total printed on the bill", false, MONEY, (b) => (b.total !== null ? b.total : b.totalShown));
-  line("match", "Same as the bill?", true, "@", (b, id, L) => ({ formula: `IF(ISNUMBER(${L}${R.total}),IF(ABS(${L}${R.added}-${L}${R.total})<0.005,"Yes","No: check the charges"),"Total not read")` }));
-  line("", "Was the meter reading a guess?", false, "@", (b) => b.estimated);
-  sm.addConditionalFormatting({ ref: `B${R.match}:${colL(1 + bills.length)}${R.match}`, rules: [{ type: "containsText", operator: "containsText", text: "No", priority: 1, style: { font: { bold: true, color: { argb: "FF9C0006" } } } }] });
-  band("Energy used");
-  line("elec", "Electricity used (kWh)", true, KWH, (b, id) => kwh(id, "Electricity"));
-  line("gas", "Gas used (kWh)", true, KWH, (b, id) => kwh(id, "Gas"));
-  line("", "Energy used per day (kWh)", true, KWH, (b, id, L) => ({ formula: `IF(OR(${L}${R.days}="",${L}${R.days}=0),"",(${L}${R.elec}+${L}${R.gas})/${L}${R.days})` }));
-  line("", "Price per kWh (electricity usage charges only)", true, "0.0000", (b, id, L) => ({ formula: `IF(${L}${R.elec}=0,"",SUMIFS(${S}N:N,${S}A:A,"Bill ${id}",${S}F:F,"Electricity",${S}K:K,">0")/${L}${R.elec})` }));
-  band("Cost by type");
-  [...new Set(bills.flatMap(b => b.lines.map(l => l.type)))].forEach((t) => line("", t, true, MONEY, (b, id) => sum(id, `,${S}F:F,"${t}"`)));
-  band("In plain words (written by the AI, check it)");
-  ["What this bill is", "The biggest charge", "Paying it"].forEach((t, k) => {
-    const c = sm.getCell(r, 1); c.value = t; c.font = { bold: true, color: { argb: INK } }; c.fill = fill(SOFT); c.border = box; c.alignment = { vertical: "middle", indent: 1 };
-    let tall = 1;
-    bills.forEach((b, i) => { const x = sm.getCell(r, i + 2), say = b.notes[k] || ""; x.value = say; x.alignment = { wrapText: true, vertical: "top", indent: 1 }; x.border = box; x.fill = fill("FFEEF3FB"); x.font = { color: { argb: INK } }; tall = Math.max(tall, Math.ceil(say.length / 48)); });
-    sm.getRow(r).height = Math.max(30, tall * 15 + 6); r++;
-  });
-  return wb;
-}
-const billSay = (text, bad) => { dcSay(text); $("billmsg").textContent = text; $("billmsg").className = "msg" + (bad ? " err" : ""); };
-$("billdrop").onclick = () => $("billfiles").click();
-$("billdrop").ondragover = (e) => e.preventDefault();
-function addBills(fileList) {
-  for (const f of fileList) {
-    const pdf = f.type === "application/pdf";
-    if (!f.size || !(pdf || f.type.startsWith("image/"))) continue;
-    if (pdf && f.size > 8e6) { billSay("The PDF \"" + tidy(f.name, 40) + "\" is over 8 MB. Use a smaller one or take a photo.", true); continue; }
-    if (billPics.length >= 12) { billSay("Up to 12 photos or PDFs at a time. Tap Clear to start again.", true); break; }
-    billPics.push(f);
-  }
-  loadExcel();
-  refresh();
-}
-$("billdrop").ondrop = (e) => { e.preventDefault(); addBills(e.dataTransfer.files); };
-$("billfiles").onchange = (e) => addBills(e.target.files);
-// ---- Bills preview: check and fix the charges before the sheet is made ----
-let bp = null;
-const mkEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
-async function bpDownload() {
-  const bills = bp.bills.map(b => ({ ...b, lines: b.lines.filter(l => String(l.charge).trim() || l.amount !== null).map(l => ({ ...l, type: l.type || "Other" })) })).filter(b => b.lines.length);
-  if (!bills.length) { billSay("The list is empty. Add a charge or tap Reset.", true); return; }
-  try {
-    await loadExcel();
-    if (!window.ExcelJS) throw new Error("The spreadsheet part did not load. Refresh the page.");
-    const wb = buildBillBook(window.ExcelJS, bills, todayText());
-    saveBlob(new Blob([await wb.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Bills - " + (bills.length === 1 ? clean(bills[0].supplier, 40) || "bill" : bills.length + " bills") + ".xlsx");
-    clog("Bills sheet downloaded from the checked list (" + bills.length + " bill(s)).");
-    billSay("Done: " + bills.length + " bill(s). Your sheet was downloaded. Compare the numbers with the bill before relying on them.");
-  } catch (err) { clog("Stopped: " + why(err)); billSay(plain(err), true); }
-}
-async function bpPost() {
-  const bills = bp.bills.map(b => ({ ...b, lines: b.lines.filter(l => String(l.charge).trim() || l.amount !== null).map(l => ({ ...l, type: l.type || "Other" })) })).filter(b => b.lines.length);
-  if (!bills.length) { billSay("The list is empty. Add a charge or tap Reset.", true); return; }
-  try {
-    billSay("Posting to Discord...");
-    await loadExcel();
-    if (!window.ExcelJS) throw new Error("The spreadsheet part did not load. Refresh the page.");
-    const text = ("**Bills** \u00b7 " + todayText() + "\n" + bills.map((b) => dcMd(b.supplier) + (b.billDate ? " \u00b7 " + dcMd(b.billDate) : "") + " \u00b7 " + b.lines.length + " charges" + (b.total !== null ? " \u00b7 " + dcMd(b.currency || "") + " " + b.total : "")).join("\n")).slice(0, 1900);
-    const name = "Bills - " + (bills.length === 1 ? clean(bills[0].supplier, 40) || "bill" : bills.length + " bills") + ".xlsx";
-    const pic = await billPic(bills).catch((e) => { clog("Table picture skipped: " + why(e)); return null; });
-    const bbuf = await buildBillBook(window.ExcelJS, bills, todayText()).xlsx.writeBuffer();
-    try { const gl = await window.fcdGoogleSync("bill", bbuf, name); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); }
-    const sent = await hookPost(text + linkLine(), [pic, $("hookxlsx").checked && { blob: new Blob([bbuf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name }].filter(Boolean));
-    billSay(sent ? "Posted to Discord." : "Posted to Discord. The sheet file could not go, so use Download sheet.");
-  } catch (err) { clog("Stopped: " + why(err)); billSay(plain(err), true); }
-}
-function bpDraw() {
-  const box = $("billpreview");
-  box.replaceChildren();
-  box.style.display = bp ? "" : "none";
-  if (!bp) return;
-  box.appendChild(mkEl("div", "pvt", "Check your charges"));
-  box.appendChild(mkEl("div", "pvd", "Tap a cell to fix it. Orange means the amount was not read."));
-  const rows = [];
-  bp.bills.forEach((b, bi) => {
-    const sum = Math.round(b.lines.reduce((t, l) => t + (l.amount || 0), 0) * 100) / 100, same = b.total !== null && Math.abs(sum - b.total) < 0.005;
-    box.appendChild(mkEl("div", "pvd", "Bill " + (bi + 1) + ", " + b.supplier + ": charges add up to " + sum.toFixed(2) + ". Total on the bill: " + (b.total === null ? "not read." : b.total.toFixed(2) + (same ? ". They match." : ". They do not match, so check the charges."))));
-    b.lines.forEach((l, i) => {
-      const ed = (k, w, label, fix) => ({ edit: { value: l[k] === undefined || l[k] === null ? "" : String(l[k]), w, label: label + ", bill " + (bi + 1) + " row " + (i + 1), input: (v) => { l[k] = fix(v); if (k === "amountShown") l.amount = parseNum(v, ""); } } });
-      rows.push({ bad: l.amount === null, delLabel: "Delete row " + (i + 1) + " of bill " + (bi + 1), del: () => { b.lines.splice(i, 1); bpDraw(); }, cells: [
-        { t: String(bi + 1), cls: "r" }, ed("type", "84px", "Type", (v) => v.replace(/[^A-Za-z]/g, "").slice(0, 20)), ed("charge", "150px", "Charge", (v) => v),
-        { t: (l.usedShown + " " + l.unit).trim() }, Object.assign({ cls: "r" }, ed("amountShown", "80px", "Amount", (v) => v)), { t: b.currency }] });
-    });
-  });
-  const count = rows.length;
-  box.appendChild(xlTable({ file: "Bills - " + (bp.bills.length === 1 ? clean(bp.bills[0].supplier, 40) || "bill" : bp.bills.length + " bills") + ".xlsx", titles: ["Bills", bp.bills.length + " bill(s), " + count + " charge(s) read"], header: ["Bill", "Type", "Charge", "Used", "Amount", "Currency"], rows, tabs: ["Bills", "Summary"], redraw: bpDraw }));
-  const bt = mkEl("div", "pvb");
-  const dl = mkEl("button", "", "Download sheet"); dl.id = "bpgo"; dl.type = "button"; dl.onclick = bpDownload; bt.appendChild(dl);
-  const ask = mkEl("div", "pvd", ""), inp = document.createElement("input"), sendBtn = mkEl("button", "tab", "Send"), hk = mkEl("button", "tab", "Post to Discord");
-  ask.style.cssText = "display:none;flex-basis:100%"; sendBtn.type = "button"; hk.type = "button"; inp.type = "password"; inp.autocomplete = "off"; inp.placeholder = "Paste your Discord link"; inp.setAttribute("aria-label", "Discord link");
-  sendBtn.onclick = () => { const v = inp.value.trim(); if (!HOOK_RE.test(v)) { billSay("That doesn't look like a Discord webhook link. Copy it again.", true); return; } setHook(v); $("hookbox").value = v; bpPost(); };
-  ask.append(inp, sendBtn, mkEl("div", "", "Used for this visit only. Bills can show private details, so check the table first."));
-  hk.onclick = () => goDiscord("bill");
-  bt.appendChild(hk); bt.appendChild(ask);
-  bp.bills.forEach((b, bi) => {
-    const add = mkEl("button", "tab", bp.bills.length > 1 ? "Add to bill " + (bi + 1) : "Add charge"); add.type = "button";
-    add.onclick = () => { b.lines.push({ type: "Other", charge: "", usedShown: "", unit: "", used: null, k: { how: "" }, how: "", amountShown: "", amount: null, check: false }); bpDraw(); };
-    bt.appendChild(add);
-  });
-  const rs = mkEl("button", "tab", "Reset"); rs.id = "bpreset"; rs.type = "button"; rs.onclick = () => { bp.bills = JSON.parse(JSON.stringify(bp.orig)); bpDraw(); }; bt.appendChild(rs);
-  box.appendChild(bt);
-}
-$("billtest").onclick = async () => {
-  const key = $("key").value.trim(), id = provider();
-  running = true; refresh();
-  bp = null; bpDraw();
-  billSay("Test read: looking at 1 photo... this can take about 30 seconds.");
-  try {
-    checkKey(key);
-    const pics = (await collectPictures([billPics[0]])).slice(0, 1);
-    await loadExcel();
-    PROMPT = BILL_PROMPT;
-    const bills = parseBills(await ASKERS[id](key, modelFor(id), pics));
-    if (!bills.length) throw new Error("Test read: no charges found. The photo may not show the charges part of the bill.");
-    const lines = bills.reduce((t, b) => t + b.lines.length, 0);
-    bp = { bills, orig: JSON.parse(JSON.stringify(bills)) };
-    bpDraw();
-    billSay("Test OK: " + lines + " charge(s) from 1 photo. Nothing was downloaded.");
-  } catch (err) { clog("Bill test stopped: " + err.message); billSay(plain(err), true); }
-  finally { running = false; refresh(); }
-};
-
-$("billgo").onclick = async () => {
-  const key = $("key").value.trim(), id = provider();
-  running = true; refresh();
-  bp = null; bpDraw();
-  clog("Bill run started with " + billPics.length + " photo(s), using " + PROVIDERS[id].name + " (" + modelFor(id) + ").");
-  billSay("Reading " + billPics.length + " photo(s)... this can take about 30 seconds.");
-  prog.start("billprog", ["Checking photos", "Waiting for the AI to read the bills", "Getting your charges ready"]);
-  clog("Run: " + billPics.length + " file(s) [" + billPics.map((f) => f.type + " " + Math.round(f.size / 1024) + " KB").join(", ") + "], company " + id + ", model " + modelFor(id));
-  try {
-    checkKey(key);
-    const pics = await collectPictures(billPics);
-    await loadExcel();
-    prog.next();
-    if (!window.ExcelJS) throw new Error("The spreadsheet part did not load. Refresh the page.");
-    PROMPT = BILL_PROMPT;
-    const text = await ASKERS[id](key, modelFor(id), pics);
-    prog.next();
-    clog("AI replied (" + text.length + " characters).");
-    let bills; try { bills = parseBills(text); } catch (e) { clog("Reply that could not be used (first 3000 characters): " + text.slice(0, 3000), true); throw e; }
-    if (bills.cut) clog("The AI reply was cut off; kept every complete charge. Check the last bill against the paper.");
-    const lines = bills.reduce((t, b) => t + b.lines.length, 0), checks = bills.reduce((t, b) => t + b.lines.filter(l => l.check).length, 0);
-    bp = { bills, orig: JSON.parse(JSON.stringify(bills)) };
-    bpDraw();
-    clog("Bills: " + bills.length + ", charges: " + lines + ", rows to check: " + checks + ".");
-    bills.forEach((b, i) => clog("Bill " + (i + 1) + ": " + b.supplier + ", " + (b.country || "country ?") + ", " + (b.currency || "currency ?") + ", " + b.lines.length + " charge(s), days " + (b.days || "?") + ", total " + (b.total !== null && b.total !== undefined ? b.total : (b.totalShown || "?")) + ", AI notes " + (b.notes || []).length + (b.lines.some((l) => l.check) ? ", rows to check: " + b.lines.filter((l) => l.check).map((l) => l.charge + " (" + l.how + ")").join("; ") : "")));
-    if (checks) clog("Reply (first 3000 characters, because rows need checking): " + text.slice(0, 3000), true);
-    prog.stop(true);
-    billSay("Check your charges below, then tap Download sheet." + (checks ? " " + checks + " row(s) are marked check in the sheet." : ""));
-  } catch (err) {
-    clog("Bill run stopped: " + why(err));
-    prog.stop(false);
-    billSay(plain(err), true);
-  } finally {
-    running = false; refresh();
   }
 };
 $("keydet").open = !$("key").value.trim();

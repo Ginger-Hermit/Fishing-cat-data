@@ -1,14 +1,14 @@
 <div align="center">
 
-# Fishing Cat Data
+# Roblox Clan Tracker
 
 **Roblox clan lists and household bills → tidy Excel sheets.**
 
-[![Live](https://img.shields.io/badge/live-fishing--cat--data.pages.dev-2ea44f)](https://fishing-cat-data.pages.dev)
+[![Live](https://img.shields.io/badge/live-roblox--clan--tracker.pages.dev-2ea44f)](https://roblox-clan-tracker.pages.dev)
 ![Free](https://img.shields.io/badge/price-free-blue)
 ![Built by AI](https://img.shields.io/badge/built%20by-Claude-purple)
 
-[**Open the site**](https://fishing-cat-data.pages.dev) · [Code](https://github.com/Ginger-Hermit/Fishing-cat-data)
+[**Open the site**](https://roblox-clan-tracker.pages.dev) · [Code](https://github.com/Ginger-Hermit/Fishing-cat-data)
 
 </div>
 
