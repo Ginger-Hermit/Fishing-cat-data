@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.223] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.222...v1.1.223)
+
+### Fixed
+
+- **Files it can't use are no longer ignored without a word** · Add a PDF or another file it can't read and the page names it and says what works
+
 ## [1.1.222] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.221...v1.1.222)
 
 ### Fixed

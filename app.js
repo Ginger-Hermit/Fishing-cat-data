@@ -1,4 +1,4 @@
-// Patch note: Text in every box is now big enough that an iPhone leaves the page as it is
+// Patch note: Add a PDF or another file it can't read and the page names it and says what works
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.222";
+const BUILD = "1.1.223";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -232,15 +232,17 @@ function markUsedVids() {
 }
 function addFiles(fileList) {
   loadExcel();
-  const seen = usedVids(), old = [];
+  const seen = usedVids(), old = [], bad = [], say = [];
   for (const f of fileList) {
     if (f.type && f.type.startsWith("video/") && seen[vidId(f)]) old.push(f.name + " (" + seen[vidId(f)] + ")");
-    if (!f.size || (!f.type.startsWith("image/") && !f.type.startsWith("video/"))) continue;
+    if (!f.size || (!f.type.startsWith("image/") && !f.type.startsWith("video/"))) { bad.push(f.name); continue; }
     if (images.length >= MAX_FILES) { setMsg("Up to " + MAX_FILES + " files at a time. Tap Clear to start again.", true); break; }
     images.push(f);
   }
   refresh();
-  if (old.length) setMsg("Used before: " + old.join(", ") + ". Fine to use again.", false);
+  if (bad.length) say.push("Can't use " + bad.join(", ") + ". Add screenshots (PNG or JPG) or a video (MP4).");
+  if (old.length) say.push("Used before: " + old.join(", ") + ". Fine to use again.");
+  if (say.length) setMsg(say.join(" "));
 }
 
 // Tiny 192x108 copy (small enough to be quick, big enough to see a few rows scroll in a small clan panel) of a picture, used to tell if two pictures are nearly the same.

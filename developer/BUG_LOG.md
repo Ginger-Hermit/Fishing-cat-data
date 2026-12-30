@@ -61,3 +61,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 30 Dec: a refresh, or a second read that failed, threw away the checked list, and getting it back cost two AI reads. Cause: it was only in memory and was cleared before the new read. Fix: kept for this tab (sessionStorage `fcd_list`), and put back when a read fails. v1.1.220
 - 30 Dec: after fixing a cell the next tap did nothing. Cause: the whole table was drawn again when the edit ended, so the button under the finger was gone. Fix: the numbers, colours and notes are updated in place. v1.1.221
 - 30 Dec: tapping a box on an iPhone zoomed the whole page in. Cause: iPhones do that when the text in a box is under 16px. Fix: boxes are 16px; cells in the list too on touch screens, scaled to look like 14px. v1.1.222
+- 30 Dec: a PDF or another file the page can't read was skipped without a word. Cause: no message for skipped files. Fix: the page names them and says what works. v1.1.223
