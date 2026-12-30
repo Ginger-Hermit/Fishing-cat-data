@@ -1,4 +1,4 @@
-# Makes a tag and a GitHub Release for every new version in version.txt. Notes = that version's CHANGELOG.md section.
+# Makes a tag and a GitHub Release for every version in CHANGELOG.md newer than the last tag (several versions can arrive in one push), so the changelog's code links always work. Notes = that version's CHANGELOG.md section.
 name: Release
 on:
   push:
@@ -6,17 +6,31 @@ on:
     paths: [version.txt, .github/workflows/release.yml]
 permissions:
   contents: write
+concurrency: release
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
       - name: Tag and release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          V=$(tr -d '[:space:]' < version.txt)
-          if gh release view "v$V" >/dev/null 2>&1; then echo "v$V exists"; exit 0; fi
-          awk -v v="## [$V]" 'index($0,v)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
-          [ -s notes.md ] || echo "Version $V" > notes.md
-          gh release create "v$V" --target "$GITHUB_SHA" --title "v$V" --notes-file notes.md
+          LATEST=$(tr -d '[:space:]' < version.txt); TODO=""; BAD=0
+          for V in $(grep -oP '^## \[\K[\d.]+(?=\])' CHANGELOG.md); do
+            git rev-parse -q --verify "refs/tags/v$V" >/dev/null && break
+            TODO="$V $TODO"
+          done
+          [ -n "$TODO" ] || { echo "v$LATEST exists"; exit 0; }
+          for V in $TODO; do
+            # the commit that made this version (oldest version first, so the newest release ends up on top)
+            SHA=$(git log --reverse --format=%H -G"^${V//./\\.}\$" -- version.txt | head -1)
+            [ -n "$SHA" ] || SHA=$(git log --reverse --format=%H -S"## [$V] " -- CHANGELOG.md | head -1)
+            awk -v v="## [$V]" 'index($0,v)==1{f=1;next} /^## /{if(f)exit} f' CHANGELOG.md > notes.md
+            [ -s notes.md ] || echo "Version $V" > notes.md
+            gh release create "v$V" --target "${SHA:-$GITHUB_SHA}" --title "v$V" --notes-file notes.md --latest="$([ "$V" = "$LATEST" ] && echo true || echo false)" || { echo "FAIL v$V"; BAD=1; }
+            sleep 1
+          done
+          exit $BAD

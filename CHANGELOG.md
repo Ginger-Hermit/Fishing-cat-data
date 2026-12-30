@@ -82,13 +82,13 @@ Updates up to 1.1.80 have no version number, so they are grouped by day.
 
 - **Role column heading** · The Role column no longer gets named after the points heading (like THIS WEEK).
 
-## [1.1.188] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.187...v1.1.188)
+## [1.1.188] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.186...v1.1.188)
 
 ### Changed
 
 - **Depth Incremental K points** · Depth Incremental sheets show points like 1.03K
 
-## [1.1.187] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.186...v1.1.187)
+## [1.1.187] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.186...v1.1.188)
 
 ### Changed
 
@@ -124,13 +124,13 @@ Updates up to 1.1.80 have no version number, so they are grouped by day.
 
 - **Google sheet name follows the newest date** · The synced Google sheet is renamed with each update so its title shows the newest read.
 
-## [1.1.181] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.180...v1.1.181)
+## [1.1.181] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.179...v1.1.181)
 
 ### Changed
 
 - **One What changed box in Discord post** · What changed is one green and red box with the whole clan line, who went up, who went down and who is new.
 
-## [1.1.180] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.179...v1.1.180)
+## [1.1.180] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.179...v1.1.181)
 
 ### Changed
 
@@ -154,13 +154,13 @@ Updates up to 1.1.80 have no version number, so they are grouped by day.
 
 - **Top 3 names plain** · New week top 3 names are plain white so they are easy to read; only the numbers keep your colour.
 
-## [1.1.176] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.175...v1.1.176)
+## [1.1.176] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.174...v1.1.176)
 
 ### Changed
 
 - **New week line in Discord post** · When there is nothing to compare with (new week), the Discord post shows the clan total and a top 3 list, in your colours.
 
-## [1.1.175] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.174...v1.1.175)
+## [1.1.175] - 2026-11-21 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.174...v1.1.176)
 
 ### Changed
 
@@ -322,13 +322,13 @@ Updates up to 1.1.80 have no version number, so they are grouped by day.
 
 - **Simpler Post to Discord** · What to send is a plain list; only sheets you made show; button names the channel
 
-## [1.1.148] - 2026-11-19 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.147...v1.1.148)
+## [1.1.148] - 2026-11-19 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/4116342...v1.1.148)
 
 ### Changed
 
 - **Clearer own-files option** · Pick files link now reads Or send your own files
 
-## [1.1.147] - 2026-11-19 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.146...v1.1.147)
+## [1.1.147] - 2026-11-19 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.146...4116342)
 
 ### Changed
 
