@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.230] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.229...v1.1.230)
+
+### Fixed
+
+- **Home says what really happens after a read** · Step 3 now says your list shows up to check first, then you tap Download sheet
+
 ## [1.1.229] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.228...v1.1.229)
 
 ### Added
