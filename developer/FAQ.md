@@ -27,28 +27,21 @@ The AI's reply may have been cut short. Try fewer pictures.
 <details>
 <summary><b>How many pictures can I use?</b></summary>
 
-Clan sheet: up to 30 files at a time, but accuracy may drop past about 20. Bills: 12 at most. Tap **Clear** to start again.
+Up to 30 files at a time, but accuracy may drop past about 20. Tap **Clear** to start again.
 
 </details>
 
 <details>
-<summary><b>Can I use a PDF bill?</b></summary>
+<summary><b>Can I add a PDF?</b></summary>
 
-Not yet. Bills are photos only.
-
-</details>
-
-<details>
-<summary><b>My gas bill is in m3 or CCF and was not converted</b></summary>
-
-Without the conversion factors printed on the bill, it is flagged, not converted. The AI never does conversions.
+No. Use screenshots (PNG or JPG) or a video (MP4). The page tells you when it can't use a file.
 
 </details>
 
 <details>
-<summary><b>A bills run lost everything</b></summary>
+<summary><b>The points in my game never reset</b></summary>
 
-If the AI's reply is cut off, the whole bills run is lost. Try fewer bills.
+Pick **Never** under Settings, Clan sheet, Points reset day. Change then counts from your last sheet, and Top 10 shows who gained the most this month.
 
 </details>
 

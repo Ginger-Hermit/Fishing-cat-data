@@ -38,13 +38,15 @@ Web page: reads Roblox clan screenshots or video (any Roblox game) with an AI an
 | Prompts, auto game/clan read | `function buildPrompt`, `SETUP_PROMPT`, `pickProfile` |
 | Pictures, video stills | `toPic`, `collectPictures`, `videoFrames`, `picMove` (must notice small changes) |
 | Rows from AI reply | `parseRows`, `parsePoints` |
+| A read becomes the list; last sheet of another clan; list kept for a refresh | `newList`, `clanCheck`, `keepList`, `backList` |
+| Discord post and its preview, own files, one Google Sheet per clan | `listPost`, `dcPrev`, `myFiles`, `fcdGoogleSync` |
 | Clan Excel (`readPrevious` to end of `buildWorkbook`) | `buildWorkbook`, history: `readHistory`, `mergeHist`, `fixNames` |
-| Check-your-list tables | `xlTable`, `pvDraw`, `bpDraw`, `pvDownload`, `bpDownload` |
+| Check-your-list table | `xlTable`, `pvDraw` (all), `pvTouch` (after a cell edit), `pvFill`, `pvDownload` |
 | Run lock, tabs, messages | `let running`, `refresh`, `showTab`, `setMsg`, `copyerr` |
 | Log, bug report | `clog`, `bugCopy`, `envInfo`, `aiStats` |
 | Privacy section | `renderSaved`, `wipe` |
 | New-version banner, headers | `checkUpdate`, `_headers` |
-| Tests (`check.py` also scans for risky patterns; a safe false alarm goes in its SAFE list) | `tests/rows.test.js`, `fuzz.js` (`node tests/fuzz.js 7 20000`), `excel-math.test.js` (needs `npm i exceljs@4.4.0`; add an assert for any Excel change), `browser.test.js`, `tools/attack.py` (break test with a pretend Discord, about 8 s; narrow with `post`, `ping`, `excel`, `secrets`, `names` or `role`; add a check there for each new Discord bug) |
+| Tests (`check.py` also scans for risky patterns; a safe false alarm goes in its SAFE list) | `tests/rows.test.js`, `fuzz.js` (`node tests/fuzz.js 7 20000`), `excel-math.test.js` (needs `npm i exceljs@4.4.0`; add an assert for any Excel change), `browser.test.js`, `tools/attack.py` (break test with a pretend Discord, about 8 s; narrow with a group name such as `post`, `gsheet`, `own` or `list`; add a check there for each new Discord bug) |
 | Background | `developer/HOW_IT_WAS_BUILT.md`, `developer/STRESS_TEST_LOG.md` (read section 7 before calling a feature done) |
 
 ## Working with Ginger

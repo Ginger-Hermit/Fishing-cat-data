@@ -2,7 +2,7 @@
 
 # Roblox Clan Tracker
 
-**Roblox clan lists and household bills → tidy Excel sheets.**
+**Roblox clan lists → tidy Excel sheets.**
 
 [![Live](https://img.shields.io/badge/live-roblox--clan--tracker.pages.dev-2ea44f)](https://roblox-clan-tracker.pages.dev)
 ![Free](https://img.shields.io/badge/price-free-blue)
@@ -14,8 +14,8 @@
 
 ## At a glance
 - **Clan sheet:** screenshots or a video of a Roblox clan member list (any Roblox game) become a sheet with Rank, Username, Role and Points. Add last week's sheet to see the change.
-- **Bills:** photos of power, gas, water, phone and other bills become a sheet with one row per charge, plus a **Summary** tab with cost by type.
-- **Discord:** post a finished sheet to your Discord channel with a webhook link you paste. Optional.
+- **Discord:** post the list and a picture of it to your Discord channel with a webhook link you paste. Optional.
+- **Google Sheets:** connect Google and each clan gets its own sheet in your Drive, updated every time you post. Optional.
 - **Check before you download:** after the AI reads your pictures, an Excel-style table lets you fix any cell first.
 - **Your own AI key:** Google Gemini is the default and has a free key. Anthropic works too. OpenAI was removed on 14 Nov.
 - **Private:** no accounts and no server of ours. Pictures go only to the AI company you pick, straight from your browser.
@@ -29,7 +29,7 @@ Sample data, not real people.
 3. The page checks the reply and shows you a table to fix.
 4. You tap **Download sheet** and get an Excel file.
 
-For bills the AI only copies what it sees. The sheet does all the sums and conversions.
+The AI only copies what it sees. The sheet does all the sums.
 
 ## The story in short
 A clan leader scrolls a member list and types the points into a sheet by hand. This page does that from screenshots or a video. The whole page is three small files with no new packages, and every line of code was written by an AI, with the author giving the ideas and testing it. See [How it was built](How-it-was-built) and [What broke](What-broke) for the honest version.

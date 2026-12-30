@@ -11,6 +11,7 @@ Plain facts about what Roblox Clan Tracker does with your data.
 ## What leaves your device
 - Your pictures or video stills go to **one AI company only: the one you pick** (Anthropic or Google Gemini), under that company's terms.
 - Your AI key goes to that same company so it can do the read. It goes nowhere else.
+- Only if you ask for it: Post to Discord sends the message, picture and files to your channel, and Connect Google puts a sheet in your own Drive that anyone with its link can view.
 - Nothing else is sent. The page also asks its own site for `version.txt` to see if a newer version exists.
 
 ## What the page is allowed to contact
@@ -27,10 +28,6 @@ Anything else is blocked by the browser. A new website needs an edit to `_header
 - Saved only if you tick **Remember my key**. Otherwise closing or refreshing the tab clears it.
 - It stays in your own browser. Settings has a Privacy section to see and delete what is saved.
 - Never paste it anywhere but the key box.
-
-## Bills
-- The AI only copies what it reads. The sheet does the sums and conversions.
-- There are no fields for a customer's name, address or account number.
 
 ## Code rules
 - No `eval` or `exec`.
