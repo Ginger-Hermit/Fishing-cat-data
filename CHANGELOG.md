@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.216] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.215...v1.1.216)
+
+### Fixed
+
+- **No more "No sheet link" when there is one** · Posting with your own sheet link no longer tells you to connect Google
+
 ## [1.1.215] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.214...v1.1.215)
 
 ### Fixed

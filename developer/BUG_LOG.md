@@ -54,3 +54,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 30 Dec: after opening the Discord tab first and then making a list, Post said "Pick an Excel sheet or a photo first". Cause: My own files stayed picked. Fix: a new list picks Clan sheet. v1.1.213
 - 30 Dec: of three chosen pictures only the first was posted, and the page still said "Posted.". Cause: it looked for one picture. Fix: every picture goes, up to what Discord takes in one message, and the rest are named. v1.1.214
 - 30 Dec: the Discord preview had other text than the post, no table picture, and raw code where the reset time should be. Cause: two separate pieces of code made the text. Fix: one routine makes the post, and the preview shows its result. v1.1.215
+- 30 Dec: after posting with a pasted sheet link the page said "No sheet link: tap Connect Google first". Cause: it only checked whether Google was connected. Fix: it checks whether the post had a link. v1.1.216
