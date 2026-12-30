@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.206] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.205...v1.1.206)
+
+### Fixed
+
+- **Names you type stay as you typed them** · Correct a misread name and it stays, and that player's history moves to the new spelling
+
 ## [1.1.205] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.204...v1.1.205)
 
 ### Fixed

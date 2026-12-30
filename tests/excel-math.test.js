@@ -76,6 +76,12 @@ const prev = new Map([["ann", 80000], ["bob", 50000], ["cy", 25000]]);
   // One misread letter = same player
   { const pm = new Map([["player6_a", 1], ["player7_a", 2], ["player13x", 3]]), rr = [{ name: "P1ayer6_a" }, { name: "Player7_a" }, { name: "Player13x" }];
   fixNames(pm, rr); assert.strictEqual(rr[0].name.toLowerCase(), "player6_a", "misread fixed even when similar names exist"); }
+  // A name you type wins over the last sheet's spelling, and its history moves along; the last sheet itself is left as it was
+  { const lm = new Map([["healthles", 30000]]); lm.hist = { dates: [1], players: [["healthles", { name: "healthles", vals: [30000] }]] };
+  const rr = [{ name: "Healthies", points: "31K", typed: true }], fx = fixNames(lm, rr);
+  assert.deepStrictEqual([rr[0].name, fx.get("healthies"), fx.hist.players[0][1].name], ["Healthies", 30000, "Healthies"], "typed name kept, history moved");
+  assert.deepStrictEqual([lm.get("healthles"), lm.hist.players[0][1].name], [30000, "healthles"], "Reset can still go back");
+  const r2 = [{ name: "Healthies", points: "31K" }]; fixNames(lm, r2); assert.strictEqual(r2[0].name, "healthles", "a name the AI read still takes the earlier spelling"); }
   { const old = new Map(["a1","b2","c3","d4","e5","f6"].map((k) => [k, 5000])), mk = (v) => ["a1","b2","c3","d4","e5","f6"].map((n, i) => ({ name: n, points: String(v[i]) }));
   assert.ok(seasonFix(old, mk([10, 20, 30, 40, 50, 60])).seasonReset, "most went down = new season");
   assert.ok(!seasonFix(old, mk([6000, 7000, 5000, 5100, 9000, 4000])).seasonReset, "normal week: not a reset");

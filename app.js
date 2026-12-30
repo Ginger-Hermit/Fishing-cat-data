@@ -1,4 +1,4 @@
-// Patch note: Posting a second clan no longer replaces the first clan's Google Sheet
+// Patch note: Correct a misread name and it stays, and that player's history moves to the new spelling
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -106,7 +106,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.205";
+const BUILD = "1.1.206";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -562,6 +562,11 @@ function seasonFix(prev, rows) {
 }
 function fixNames(prev, rows) {
   if (!prev) return prev;
+  if (rows.some((r) => r.typed)) { // work on a copy: Reset must be able to bring the earlier names back
+    const c = Object.assign(new Map(prev), prev);
+    if (prev.hist) c.hist = Object.assign({}, prev.hist, { players: prev.hist.players.map(([k, e]) => [k, Object.assign({}, e)]) });
+    prev = c;
+  }
   const norm = (n) => String(n).trim().toLowerCase();
   const cur = new Set(rows.map((r) => norm(r.name)));
   const old = new Set([...prev.keys(), ...(prev.hist ? prev.hist.players.map(([k]) => k) : [])]);
@@ -575,8 +580,8 @@ function fixNames(prev, rows) {
     const h = prev.hist && prev.hist.players.find(([x]) => x === m[0]);
     const was = (h && h[1] && h[1].name) || m[0];
     free.splice(free.indexOf(m[0]), 1);
-    // Earlier spelling is not a possible Roblox name (dots, two underscores) but the new one is: keep the new one and move the history to it.
-    if (!okName(was) && okName(r.name)) {
+    // You typed this name, or the earlier spelling is not a possible Roblox name (dots, two underscores) and the new one is: keep the new one and move the history to it.
+    if (r.typed || (!okName(was) && okName(r.name))) {
       if (prev.has(m[0])) { prev.set(k, prev.get(m[0])); prev.delete(m[0]); }
       if (h) { h[0] = k; if (h[1] && h[1].name) h[1].name = String(r.name).trim(); }
       return;
@@ -1697,7 +1702,7 @@ function pvDraw() {
   const rows = pv.rows.map((r, i) => {
     const n = parsePoints(r.points), b = pm ? pm.get(String(r.name).trim().toLowerCase()) : undefined, has = typeof b === "number" && n !== null, d = has ? n - b : null;
     const cl = d === null ? "" : d > 0 ? "up" : d < 0 ? "dn" : "";
-    const ed = (k, w, label) => ({ edit: { value: r[k] === undefined || r[k] === null ? "" : String(r[k]), w, label: label + ", row " + (i + 1), input: (v) => { r[k] = v; if (k === "name") r.unsure = false; } } });
+    const ed = (k, w, label) => ({ edit: { value: r[k] === undefined || r[k] === null ? "" : String(r[k]), w, label: label + ", row " + (i + 1), input: (v) => { r[k] = v; if (k === "name") { r.unsure = false; r.typed = true; } } } });
     const role = String(r.role || "");
     return { bad: pvBad(r), delLabel: "Delete row " + (i + 1), del: () => { pv.rows.splice(i, 1); pvDraw(); }, cells: [
       Object.assign({ cls: "r" }, ed("rank", "36px", "Rank")), ed("name", "110px", "Username"),
