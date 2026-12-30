@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.220] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.219...v1.1.220)
+
+### Fixed
+
+- **Your list survives a refresh** · The list you are checking comes back after a refresh, or when a second read fails; it is gone when you close the tab
+
 ## [1.1.219] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.218...v1.1.219)
 
 ### Changed

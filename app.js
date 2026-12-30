@@ -1,4 +1,4 @@
-// Patch note: On a phone the list shows rank, name, role, points and change without scrolling sideways; the sheet still has every column
+// Patch note: The list you are checking comes back after a refresh, or when a second read fails; it is gone when you close the tab
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.219";
+const BUILD = "1.1.220";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -206,7 +206,7 @@ function showCount(id, n, clear) {
   box.replaceChildren(span, b);
 }
 // running = an AI run is in progress: every start button and the company list stay locked until it ends.
-let running = false;
+let running = false, held = null; // held: the list from before this read, back again if the read fails
 function refresh() {
   showCount("list", images.length, () => { images = []; $("files").value = ""; refresh(); });
   const key = $("key").value.trim();
@@ -1066,13 +1066,30 @@ function offNote() {
 }
 function adoptPending() { if (!pendingPrev) return; prevMap = pendingPrev.m; prevName = pendingPrev.name; pendingPrev = null; showPrev(); }
 // Remember the last sheet on this device (names and points only), so it does not need picking again.
-try {
-  const d = JSON.parse(localStorage.getItem("fcd_prev"));
-  if (d && Array.isArray(d.entries) && d.entries.every(e => typeof e[0] === "string" && typeof e[1] === "number")) {
-    prevMap = new Map(d.entries); prevMap.hist = okHist(d.hist) ? d.hist : null; prevMap = dayBase(prevMap); prevName = String(d.name || "last sheet");
-  }
-} catch (e) {}
+function fromSaved(d) {
+  if (!d || !Array.isArray(d.entries) || !d.entries.every(e => typeof e[0] === "string" && typeof e[1] === "number")) return false;
+  prevMap = new Map(d.entries); prevMap.hist = okHist(d.hist) ? d.hist : null; prevMap = dayBase(prevMap); prevName = String(d.name || "last sheet"); return true;
+}
+try { fromSaved(JSON.parse(localStorage.getItem("fcd_prev"))); } catch (e) {}
 showPrev();
+// The list you are checking, and the last sheet it is compared with, stay in this tab for a refresh. Gone when the tab closes.
+function keepList() {
+  if (!pv && running) return; // a new read is busy: keep the old list until it works
+  try {
+    if (!pv || lsGet("fcd_nosave") === "1") { sessionStorage.removeItem("fcd_list"); return; }
+    sessionStorage.setItem("fcd_list", JSON.stringify({ rows: pv.rows, orig: pv.orig, p: pv.p, shown: pv.shown, at: readStamp, off: prevOff && prevOff.was, prev: prevMap && { name: prevName, entries: [...(prevMap.raw || prevMap.full || prevMap)], hist: prevMap.hist } }));
+  } catch (e) {}
+}
+function backList() {
+  let d = null; try { d = JSON.parse(sessionStorage.getItem("fcd_list")); } catch (e) {}
+  const okRows = (a) => Array.isArray(a) && a.every((r) => r && typeof r === "object");
+  if (!d || !okRows(d.rows) || !okRows(d.orig) || !d.p || typeof d.p.clan !== "string") return;
+  const now = prevMap && { m: prevMap, name: prevName }; // what is saved now can already be this list's own sheet, so it waits for the next read
+  readStamp = Number(d.at) || 0; prevMap = null; prevName = "";
+  if (!fromSaved(d.prev) && d.off && now) prevOff = { ...now, was: String(d.off) }; else if (now && now.name !== prevName) pendingPrev = now;
+  showPrev(); pv = { rows: d.rows, orig: d.orig, p: d.p, shown: d.shown }; pvDraw(); postThis();
+  showTab("sheet"); setMsg("Your list is still here.");
+}
 
 // Saved history must have the right shape; a damaged copy is dropped, not used.
 function okHist(h) {
@@ -1751,6 +1768,7 @@ function pvDraw() {
   const box = $("preview");
   box.replaceChildren();
   box.style.display = pv ? "" : "none";
+  keepList();
   if (!pv) return;
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const pm = seasonFix(fixNames(prevMap, pv.rows), pv.rows); // same name matching as the sheet, so the preview agrees with it
@@ -1787,7 +1805,7 @@ function pvDraw() {
   box.appendChild(bt); box.appendChild(ask);
 }
 $("go").onclick = async () => {
-  const key = $("key").value.trim();
+  const key = $("key").value.trim(), oldAt = readStamp; held = pv;
   running = true; refresh();
   pv = null; pvDraw();
   clog("Run started with " + images.length + " file(s).");
@@ -1820,7 +1838,8 @@ $("go").onclick = async () => {
   } catch (err) {
     clog("Stopped: " + why(err));
     prog.stop(false);
-    setMsg(plain(err), true);
+    const back = !pv && held; if (back) { readStamp = oldAt; rebase(); pv = held; pvDraw(); }
+    setMsg(plain(err) + (back ? " Your earlier list is still below." : ""), true);
   } finally {
     running = false;
     refresh();
@@ -1931,3 +1950,4 @@ document.querySelectorAll(".xlgal button").forEach(b => { b.onclick = () => { co
     return link(id);
   };
 })();
+backList();
