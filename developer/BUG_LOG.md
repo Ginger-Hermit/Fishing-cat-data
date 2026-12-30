@@ -50,3 +50,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 30 Dec: in a new points week the Last sheet box said "0 points" and "Top: ann 0". Cause: it read the list used for Change, which starts from 0 after a reset. Fix: it reads the sheet's own numbers. v1.1.209
 - 30 Dec: 51 names read with 50 on screen said "some may be missing, scroll slower". Cause: one message for any difference. Fix: too many rows gets its own message. v1.1.210
 - 30 Dec: after picking or removing a last sheet the list kept the old Change numbers until the next edit. Cause: only the Last sheet box was redrawn. Fix: the list is redrawn too. v1.1.211
+- 30 Dec: the first step (which game is it) could take over a minute when Google was slow, though it should stop at 20 seconds. Cause: 20 seconds was for each of 3 tries, plus the waits in between. Fix: one deadline of 30 seconds for the whole step. v1.1.212

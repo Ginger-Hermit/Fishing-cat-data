@@ -1,4 +1,4 @@
-// Patch note: Adding or removing a last sheet now updates Change in the list right away
+// Patch note: When Google is slow, the first step gives up sooner and the page carries on with the usual layout
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.211";
+const BUILD = "1.1.212";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1165,6 +1165,7 @@ const GALT = ["gemini-3.5-flash-lite", "gemini-3.5-flash-lite"]; const galt = (i
 let gemSkip = 0, gemAt = 0; // backup model that last answered, remembered for 10 minutes
 async function postJson(url, headers, body) {
   const payload = JSON.stringify(body), nap = (ms) => new Promise((r) => setTimeout(r, ms)), baseUrl = url;
+  const LATE = "The AI took too long to answer. Try again, or use fewer pictures.", endBy = QUICK ? Date.now() + aiWait * 1.5 : Infinity; // the quick step has one deadline for all its tries together
   const off = Date.now() - gemAt < 6e5 && /generativelanguage/.test(url) && url.includes("/" + PROVIDERS.gemini.model + ":") ? (QUICK ? gemSkip : Math.min(gemSkip, 1)) : 0;
   if (off) { url = baseUrl.replace(PROVIDERS.gemini.model, GALT[off - 1]); setMsg("Gemini is busy. Using a backup model (" + GALT[off - 1] + ")."); clog("Starting on " + GALT[off - 1] + " because " + PROVIDERS.gemini.model + " was busy a minute ago."); }
   for (let attempt = 1; ; attempt++) { // up to 3 tries when the AI is busy or the connection drops
@@ -1173,11 +1174,12 @@ async function postJson(url, headers, body) {
   const gAlt = galt(attempt - 1 + off) || (off && !QUICK ? (attempt % 2 ? PROVIDERS.gemini.model : GALT[0]) : undefined), gSwap = !!gAlt && /generativelanguage/.test(baseUrl) && baseUrl.includes("/" + PROVIDERS.gemini.model + ":") && attempt < 3;
   clog("Request: POST " + url.replace(/^https:\/\//, "").replace(/\?.*$/, "") + ", " + Math.round(payload.length / 1024) + " KB" + (body.generationConfig ? ", settings " + JSON.stringify(body.generationConfig) : "") + (body.max_tokens ? ", max_tokens " + body.max_tokens : "") + ", online " + navigator.onLine + ", gives up after " + Math.round(aiWait / 1000) + "s");
   const beat = setInterval(() => clog("Still waiting for the AI (" + sec() + ")"), 10000);
-  try { res = await fetch(url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(gSwap ? Math.min(aiWait, 75000) : aiWait) }); clearInterval(beat); clog("AI answered after " + sec() + ": HTTP " + res.status + " " + res.statusText + hdrs(res)); }
+  if (attempt > 1 && endBy - Date.now() < 1000) throw new Error(LATE);
+  try { res = await fetch(url, { method: "POST", headers, body: payload, signal: AbortSignal.timeout(Math.min(gSwap ? 75000 : aiWait, aiWait, Math.max(endBy - Date.now(), 1))) }); clearInterval(beat); clog("AI answered after " + sec() + ": HTTP " + res.status + " " + res.statusText + hdrs(res)); }
   catch (e) { clearInterval(beat); clog("Request failed after " + sec() + ": " + (e && e.name) + ": " + (e && e.message) + ", online " + navigator.onLine);
     if (e && e.name === "TimeoutError" && gSwap) { setMsg("Gemini is slow. Switching to a backup model (" + gAlt + ")."); clog("Too slow. Switching to " + gAlt + " for the next try (try " + (attempt + 1) + " of 3)."); url = baseUrl.replace(PROVIDERS.gemini.model, gAlt); continue; }
-    if (!(e && e.name === "TimeoutError") && attempt < 3) { clog("Trying again in " + attempt * 3 + "s (try " + (attempt + 1) + " of 3)."); await nap(attempt * 3000); continue; }
-    throw new Error(e && e.name === "TimeoutError" ? "The AI took too long to answer. Try again, or use fewer pictures." : "Couldn't reach the AI. Check your internet and try again."); }
+    if (!(e && e.name === "TimeoutError") && attempt < 3 && Date.now() + attempt * 3000 < endBy) { clog("Trying again in " + attempt * 3 + "s (try " + (attempt + 1) + " of 3)."); await nap(attempt * 3000); continue; }
+    throw new Error(e && e.name === "TimeoutError" ? LATE : "Couldn't reach the AI. Check your internet and try again."); }
   if (!res.ok) {
     let raw = "", detail = "";
     try { raw = await res.text(); } catch (e) {}
