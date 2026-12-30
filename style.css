@@ -295,3 +295,4 @@ html[data-theme=dark] .keyok{color:#6FD08C}
 summary{min-height:44px;box-sizing:border-box}
 a:not(.dcard){display:inline-block;padding:12px 0;margin:-12px 0}
 .tablist{display:contents}
+.offnote button{display:block;width:auto;margin:6px 0 0;padding:8px 14px}

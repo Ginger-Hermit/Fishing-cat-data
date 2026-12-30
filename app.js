@@ -1,4 +1,4 @@
-// Patch note: Google now gets a clear title, a description and the new address
+// Patch note: If the clan name is read differently or not at all, your last sheet and its history stay; a different clan's sheet is only left out, with a Use it anyway button
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -106,7 +106,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.201";
+const BUILD = "1.1.202";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -994,7 +994,7 @@ $("prevfile").onchange = async (e) => {
     await loadExcel();
     if (!window.ExcelJS) throw new Error("The spreadsheet part did not load. Refresh the page.");
     prevMap = await readPrevious(window.ExcelJS, await f.arrayBuffer());
-    prevName = f.name; pendingPrev = null;
+    prevName = f.name; pendingPrev = null; prevOff = null;
     if (lsGet("fcd_keepprev") !== "0") try { lsSet("fcd_prev", JSON.stringify({ name: prevName, entries: [...(prevMap.raw || prevMap.full || prevMap)], hist: prevMap.hist })); } catch (e) {}
     showPrev();
     clog("Last sheet read: " + prevMap.size + " members.");
@@ -1012,12 +1012,29 @@ async function keepMade(buf, name) {
     if (lsGet("fcd_keepprev") !== "0") lsSet("fcd_prev", JSON.stringify({ name, entries: [...(m.full || m)], hist: m.hist }));
     clog("Kept this sheet as your last sheet for next time (" + (m.full || m).size + " members)."); } catch (e) { clog("Could not keep this sheet as the last one: " + (e && e.message)); }
 }
-// Earlier sheet from a different clan (its file name starts with the clan): leave it out so histories don't mix.
-function clanCheck(p) {
+// Earlier sheet from a different clan (its file name starts with the clan): leave it out of this list so histories don't mix. It stays saved.
+// Mostly the same players = the same clan, only its name was read differently or not at all: keep the history and the earlier name.
+let prevOff = null;
+function clanCheck(p, rows) {
+  if (!prevMap && prevOff) { prevMap = dayBase(prevOff.m.raw || prevOff.m); prevName = prevOff.name; showPrev(); }
+  prevOff = null;
   if (!prevMap || !p || !p.clan) return; const nm = prevName.replace(/\.xlsx$/i, ""), cut = nm.indexOf(" - "); if (cut < 1) return;
-  const was = nm.slice(0, cut).trim(), now = String(p.clan).trim(); if (was.toLowerCase() === now.toLowerCase()) return;
-  prevMap = null; prevName = ""; try { localStorage.removeItem("fcd_prev"); } catch (e) {} showPrev();
-  const msg = "That earlier sheet is for " + was + ", not " + now + ". Its history won't be mixed in."; const w = document.createElement("span"); w.className = "warn"; w.textContent = msg; $("previnfo").replaceChildren(w); clog(msg);
+  const was = nm.slice(0, cut).trim(), now = String(p.clan).trim(); if (nm.toLowerCase().startsWith(now.toLowerCase() + " - ")) return;
+  const full = prevMap.raw || prevMap.full || prevMap, same = rows.filter((r) => full.has(String(r.name).trim().toLowerCase())).length;
+  if (same * 2 >= Math.min(rows.length, full.size)) {
+    if (was !== "Clan" && !clean($("clanbox").value, 40)) p.clan = was;
+    clog("Mostly the same players as your last sheet (" + was + "), so it counts as the same clan."); return;
+  }
+  prevOff = { m: prevMap, name: prevName, was }; prevMap = null; prevName = ""; showPrev();
+  clog("Your last sheet is for " + was + ", not " + now + ": left out of this list, still saved.");
+}
+// The line above the list that says so, with a button to use it after all
+function offNote() {
+  const d = document.createElement("div"), b = document.createElement("button"); d.className = "pvd offnote";
+  d.textContent = "Mostly different players from your last sheet (" + prevOff.was + "), so it's left out. It stays saved until you make this sheet.";
+  b.type = "button"; b.className = "tab"; b.textContent = "Use it anyway";
+  b.onclick = () => { prevMap = prevOff.m; prevName = prevOff.name; prevOff = null; showPrev(); pvDraw(); };
+  d.appendChild(b); return d;
 }
 function adoptPending() { if (!pendingPrev) return; prevMap = pendingPrev.m; prevName = pendingPrev.name; pendingPrev = null; showPrev(); }
 // Remember the last sheet on this device (names and points only), so it does not need picking again.
@@ -1236,8 +1253,7 @@ $("testgo").onclick = async () => {
     const bad = rows.filter(r => r.name === "?" || parsePoints(r.points) === null).length;
     if (p.ranks === false) rows.forEach((r, i) => { r.rank = i + 1; });
     const shown = (text.match(/"members_on_screen"\s*:\s*(\d+)/) || [])[1];
-    adoptPending(); clanCheck(p); pv = { rows: rows.map(r => ({ ...r })), orig: rows.map(r => ({ ...r })), p, shown };
-    pvDraw();
+    newList(rows, p, shown);
     setMsg("Test OK: " + rows.length + " rows from the first file. Nothing was downloaded.");
   } catch (err) { clog("Test stopped: " + err.message); setMsg(plain(err), true); }
   finally { running = false; refresh(); }
@@ -1285,6 +1301,12 @@ function xlTable(o) {
 }
 // ---- Preview: check and fix the list before the sheet is made ----
 let pv = null;
+// A read worked: check it against the last sheet, then show it
+function newList(rows, p, shown) {
+  adoptPending(); clanCheck(p, rows);
+  pv = { rows: rows.map((r) => ({ ...r })), orig: rows.map((r) => ({ ...r })), p, shown };
+  pvDraw();
+}
 const pvBad = (r) => r.unsure || /\?/.test(String(r.name)) || !String(r.name).trim() || parsePoints(r.points) === null;
 // Player text goes to Discord as plain words: no fake links, no broken code blocks
 const dcMd = (v) => String(v ?? "").replace(/[\r\n]+/g, " ").replace(/`/g, "'").replace(/[\\*_~|>#\[\]()<:@-]/g, "\\$&");
@@ -1658,6 +1680,7 @@ function pvDraw() {
   box.appendChild(el("div", "pvd", pv.rows.length + " rows." + (bad ? " " + bad + (bad === 1 ? " needs" : " need") + " a look (orange)." : "") + (off ? " The screen says " + pv.shown + " members." : "") + " Tap a cell to fix it."));
   const here = new Set(pv.rows.map((r) => String(r.name).trim().toLowerCase())), gone = pm ? [...(pm.hist ? pm.hist.players.map(([k]) => k) : pm.keys())].filter((k) => !here.has(k)).length : 0;
   if (gone) box.appendChild(el("div", "pvd", gone + (gone === 1 ? " earlier member is" : " earlier members are") + " not in this list (kept in the history)."));
+  if (prevOff) box.appendChild(offNote());
   const rows = pv.rows.map((r, i) => {
     const n = parsePoints(r.points), b = pm ? pm.get(String(r.name).trim().toLowerCase()) : undefined, has = typeof b === "number" && n !== null, d = has ? n - b : null;
     const cl = d === null ? "" : d > 0 ? "up" : d < 0 ? "dn" : "";
@@ -1705,8 +1728,7 @@ $("go").onclick = async () => {
     const shown = (text.match(/"members_on_screen"\s*:\s*(\d+)/) || [])[1];
     clog("Found " + rows.length + " unique row(s).");
     if (!rows.length) throw new Error("No member rows were found. The pictures may not show the member list.");
-    adoptPending(); clanCheck(p); pv = { rows: rows.map(r => ({ ...r })), orig: rows.map(r => ({ ...r })), p, shown };
-    pvDraw();
+    newList(rows, p, shown);
     const bad = rows.filter(r => r.name === "?" || parsePoints(r.points) === null).length;
     let last = 0, order = false;
     for (const r of rows) { const n = Number(r.rank); if (!Number.isFinite(n) || n <= last) order = true; else last = n; }

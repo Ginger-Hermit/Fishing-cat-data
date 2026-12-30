@@ -40,3 +40,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 20 Nov: Discord table picture cut a wide Change number to "+111,..."; cause: text only got an ellipsis when too wide; fix: right-hand columns shrink font (min 14px) first; v1.1.171.
 - 20 Nov: Check failed (excel test) after reset-time change; cause: test harness lacked new readNow; fix: added it to tests/excel-math.test.js; commit below.
 - 21 Nov: Points history Clan total Change showed #VALUE! in Excel. Cause: SUMPRODUCT subtracted 0 from the dash text. Fix: SUMIFS. v1.1.184
+- 30 Dec: the saved last sheet was deleted when the AI could not read the clan name, or read "Loki Clan" for "Loki". Cause: clanCheck compared names only and removed `fcd_prev`. Fix: mostly the same players = same clan; otherwise it is left out of that list, stays saved, and has a Use it anyway button. v1.1.202

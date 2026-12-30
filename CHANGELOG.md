@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.202] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.201...v1.1.202)
+
+### Fixed
+
+- **Your last sheet is never deleted by a new read** · If the clan name is read differently or not at all, your last sheet and its history stay; a different clan's sheet is only left out, with a Use it anyway button
+
 ## [1.1.201] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.200...v1.1.201)
 
 ### Changed
