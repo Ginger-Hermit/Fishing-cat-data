@@ -1,4 +1,4 @@
-// Patch note: After a read, the Discord tab has Clan sheet picked, not My own files
+// Patch note: Pick several pictures under My own files and they all go in one post; the page names any file it can't post
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.213";
+const BUILD = "1.1.214";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1545,7 +1545,14 @@ async function readSheet(buf) {
   const t1 = String(val(ws.getCell(1, 1)) || ""), t2 = String(val(ws.getCell(2, 1)) || "");
   return { items, any, hist, sx, clan: t1.split(/\s[\u2013-]\s/)[0] || "Clan", game: clean($("gamebox").value, 40) || t2.split("\u00b7")[0].trim() || "Roblox", date: ((t2.match(/Recorded ([^\u00b7]+)/) || [])[1] || todayText()).trim() };
 }
-const dcPick = () => { const fs = [...$("shfile").files]; $("shsel").textContent = fs.length ? "\u2713 " + fs.map((f) => f.name).join(", ") : "No files chosen."; $("shclear").style.display = fs.length ? "" : "none"; fileShow(); };
+// Which of the chosen files go in the post: one Excel sheet, and as many pictures as Discord takes in one message (10 files, 25 MB).
+function myFiles() {
+  const all = [...$("shfile").files], xf = all.find((f) => /\.xlsx$/i.test(f.name)), isPic = (f) => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.name), pics = [];
+  let room = xf ? 9 : 10, size = xf ? xf.size : 0;
+  all.forEach((f) => { if (isPic(f) && room > 0 && size + f.size <= 24e6) { pics.push(f); room--; size += f.size; } });
+  return { all, xf, pics, left: all.filter((f) => f !== xf && !pics.includes(f)).map((f) => f.name) };
+}
+const dcPick = () => { const { all, xf, pics, left } = myFiles(); $("shsel").textContent = all.length ? (xf || pics.length ? "\u2713 " + [xf, ...pics].filter(Boolean).map((f) => f.name).join(", ") + ". " : "") + (left.length ? "Won't be posted: " + left.join(", ") + ". One post takes one Excel sheet and up to 10 pictures (25 MB)." : "") : "No files chosen."; $("shclear").style.display = all.length ? "" : "none"; fileShow(); };
 $("shfile").onchange = dcPick; $("shclear").onclick = () => { $("shfile").value = ""; dcPick(); };
 // Same points as last run (same screenshots twice)? Compare with the day before in Points history instead.
 function sameDayFix(sh) {
@@ -1555,33 +1562,33 @@ function sameDayFix(sh) {
   clog("Same points as last run, so comparing with " + new Date(h.dates[k]).toUTCString().slice(0, 16) + ".");
   return { ...sh, any: true, items: sh.items.map((r) => { const v = m.get(r.name.toLowerCase()); return { ...r, b: typeof v === "number" ? v : null }; }) };
 }
-async function fileParts(xf, pf) {
+async function fileParts(xf, pics) {
   const files = []; let text = "Roblox Clan Tracker", clan = "";
   if (xf) {
     const sh0 = await readSheet(await xf.arrayBuffer()).catch(() => { throw new Error("That Excel file could not be read. Use a sheet this page made."); }), sh = sameDayFix(sh0), f = (n) => Math.round(n).toLocaleString("en-US"), tot = sh.items.reduce((t, r) => t + r.n, 0);
     text = dcBreakdown(sh, f); clan = sh.clan;
-    if (!pf) files.push(await rowsPic(sh.items.map((r) => ({ ...r, ch: sh.any ? chCell(r.n, r.b === null ? undefined : r.b) : ["", "#b5bac1"] })), sh.clan, subLine(sh.date, sh.items.length, tot, sh.items.filter((r) => r.b !== null).reduce((t, r) => t + r.n - r.b, 0), sh.any) + seasonLine(sh.sx), sh.clan + ".png"));
+    if (!pics.length) files.push(await rowsPic(sh.items.map((r) => ({ ...r, ch: sh.any ? chCell(r.n, r.b === null ? undefined : r.b) : ["", "#b5bac1"] })), sh.clan, subLine(sh.date, sh.items.length, tot, sh.items.filter((r) => r.b !== null).reduce((t, r) => t + r.n - r.b, 0), sh.any) + seasonLine(sh.sx), sh.clan + ".png"));
   }
-  if (pf) files.push({ blob: pf, name: pf.name });
+  pics.forEach((f) => files.push({ blob: f, name: f.name }));
   return { text, files, clan };
 }
 let filePrev = null;
 async function fileShow() {
-  const fl = [...$("shfile").files], xf = fl.find((f) => /\.xlsx$/i.test(f.name)), pf = fl.find((f) => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.name));
+  const { xf, pics } = myFiles();
   filePrev = null;
-  if (xf || pf) try { filePrev = await fileParts(xf, pf); } catch (err) { filePrev = { text: plain(err), files: [] }; }
+  if (xf || pics.length) try { filePrev = await fileParts(xf, pics); } catch (err) { filePrev = { text: plain(err), files: [] }; }
   dcPrev();
 }
 $("shpost").onclick = async () => {
-  const fl = [...$("shfile").files], xf = fl.find((f) => /\.xlsx$/i.test(f.name)), pf = fl.find((f) => /^image\//.test(f.type) || /\.(png|jpe?g|webp|gif)$/i.test(f.name)), say = (t) => { $("hookmsg").textContent = t; };
-  if (!xf && !pf) { say(fl.length ? "Those files are not an Excel sheet (.xlsx) or a picture." : "Pick an Excel sheet or a photo first."); return; }
+  const { all, xf, pics, left } = myFiles(), say = (t) => { $("hookmsg").textContent = t; };
+  if (!xf && !pics.length) { say(all.length ? "Those files are not an Excel sheet (.xlsx) or a picture, or they are too big." : "Pick an Excel sheet or a photo first."); return; }
   say("Posting...");
   try {
-    const { text, files, clan } = await fileParts(xf, pf);
+    const { text, files, clan } = await fileParts(xf, pics);
     if (xf && $("hookxlsx").checked) files.push({ blob: xf, name: xf.name });
     if (xf) try { const gl = await window.fcdGoogleSync(clan, await xf.arrayBuffer(), xf.name); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); }
     const sent = await dcPost(withLink(text), files);
-    say(files.length && !sent ? "Posted the message, but the files could not go." : "Posted.");
+    say(files.length && !sent ? "Posted the message, but the files could not go." : "Posted." + (left.length ? " Not posted: " + left.join(", ") + "." : ""));
   } catch (err) { clog("Stopped: " + why(err)); say(plain(err)); }
 };
 const SHEET_RE = /^https:\/\/(docs\.google\.com\/spreadsheets\/|onedrive\.live\.com\/|1drv\.ms\/|[\w-]+\.sharepoint\.com\/)[\w\-.~/?#=&%+!$,;:]*$/;
