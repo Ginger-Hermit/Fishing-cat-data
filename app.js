@@ -1,4 +1,4 @@
-// Patch note: Add a PDF or another file it can't read and the page names it and says what works
+// Patch note: It now also signs you out of Google, clears the list on screen and empties every box
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.223";
+const BUILD = "1.1.224";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -340,7 +340,13 @@ $("keepprev").onchange = () => { lsSet("fcd_keepprev", $("keepprev").checked ? "
 function wipe(what) {
   try { savedKeys().filter(k => (what === "all" && k !== "fcd_nosave" && k !== "fcd_expire") || (what === "private" && !LOOK_KEYS.includes(k)) || k.startsWith("fcd_key_")).forEach(k => localStorage.removeItem(k)); } catch (e) {}
   $("key").value = ""; $("remember").checked = false;
-  if (what !== "key") { hookNow = ""; prevMap = null; prevName = ""; showPrev(); $("clanbox").value = ""; $("gamebox").value = ""; }
+  if (what !== "key") { // every box that was filled from something saved goes back to empty
+    ["clanbox", "gamebox", "gamesel", "rankbox", "modelbox", "sheetlink", "hookbox", "hookname", "dcping", "dcrole", "dcrolename"].forEach((id) => { $(id).value = ""; });
+    ["hookkeep", "sheetlinkkeep", "hookxlsx"].forEach((id) => { $(id).checked = false; });
+    if (what === "all") { $("resetday").value = "5"; $("resethr").value = "0"; resetTime(); pv = held = null; window.fcdGoogleOut(); }
+    try { ["fcd_gtok", "fcd_list"].forEach((k) => sessionStorage.removeItem(k)); } catch (e) {}
+    hookNow = ""; hookAdd = false; prevMap = null; prevName = ""; pendingPrev = null; prevOff = null; showPrev(); pvDraw(); dcPingName(); dcPingShow(); $("sheetlink").oninput(); dcShow(); dcGate();
+  }
   refresh(); renderSaved();
   $("wipemsg").textContent = what !== "key" ? "Everything saved on this device was deleted." : "Your key was forgotten.";
 }
@@ -1920,16 +1926,17 @@ document.querySelectorAll(".xlgal button").forEach(b => { b.onclick = () => { co
     if (!state || p.get("state") !== state) { say("Sign-in was not accepted. Try again."); return; }
     state = "";
     if (p.get("error") || !p.get("access_token")) { say(p.get("error") === "access_denied" ? "You said no in the Google window." : "Google would not sign in. Try again."); return; }
-    tok = p.get("access_token"); try { sessionStorage.setItem("fcd_gtok", JSON.stringify({ t: tok, e: Date.now() + (+p.get("expires_in") || 3000) * 1000 - 60000 })); } catch (e) {} show("");
+    tok = p.get("access_token"); if (lsGet("fcd_nosave") !== "1") try { sessionStorage.setItem("fcd_gtok", JSON.stringify({ t: tok, e: Date.now() + (+p.get("expires_in") || 3000) * 1000 - 60000 })); } catch (e) {} show("");
     try { // show which account is connected (this page only; not logged)
       const r = await fetch("https://www.googleapis.com/oauth2/v3/userinfo", { headers: { Authorization: "Bearer " + tok }, signal: AbortSignal.timeout(15000) });
       const j = r.ok ? await r.json() : null; show(j && j.email ? j.email : ""); if (j && j.email) lsSet("fcd_gemail", j.email);
     } catch (e) { show(""); }
   });
-  $("gout2").onclick = async () => {
-    const t = tok; tok = ""; try { sessionStorage.removeItem("fcd_gtok"); } catch (e) {} lsSet("fcd_gemail", ""); show("");
-    try { await fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t), { method: "POST", signal: AbortSignal.timeout(15000) }); } catch (e) {}
+  const signOut = async () => {
+    const t = tok; tok = ""; try { sessionStorage.removeItem("fcd_gtok"); localStorage.removeItem("fcd_gemail"); } catch (e) {} show("");
+    if (t) try { await fetch("https://oauth2.googleapis.com/revoke?token=" + encodeURIComponent(t), { method: "POST", signal: AbortSignal.timeout(15000) }); } catch (e) {}
   };
+  $("gout2").onclick = signOut; window.fcdGoogleOut = () => { made.clear(); signOut(); };
   try { const k = JSON.parse(sessionStorage.getItem("fcd_gtok") || "null"); if (k && k.t && k.e > Date.now()) { tok = k.t; show(lsGet("fcd_gemail") || ""); } } catch (e) {} // kept for this tab only, until it expires
   window.fcdGoogleToken = () => tok;
   // Batch 2: one Google Sheet for each clan, made once, then its contents are replaced each time. Returns the link, or "" if not connected.

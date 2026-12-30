@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.224] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.223...v1.1.224)
+
+### Fixed
+
+- **Delete everything really deletes everything** · It now also signs you out of Google, clears the list on screen and empties every box
+
 ## [1.1.223] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.222...v1.1.223)
 
 ### Fixed
