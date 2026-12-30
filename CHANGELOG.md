@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.222] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.221...v1.1.222)
+
+### Fixed
+
+- **iPhones no longer zoom in when you tap a box** · Text in every box is now big enough that an iPhone leaves the page as it is
+
 ## [1.1.221] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.220...v1.1.221)
 
 ### Fixed
