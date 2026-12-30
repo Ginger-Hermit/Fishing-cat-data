@@ -1,4 +1,4 @@
-// Patch note: Pick several pictures under My own files and they all go in one post; the page names any file it can't post
+// Patch note: Same words, picture, ping and links as the post, with the reset time as a real date
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.214";
+const BUILD = "1.1.215";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1409,13 +1409,13 @@ $("newseason").onchange = () => { try { if (typeof pv !== "undefined" && pv && p
 $("hookbox").onchange = () => { const v = $("hookbox").value.trim(); if (v && !HOOK_RE.test(v)) { $("hookchk").textContent = "That doesn't look like a Discord webhook link. Copy it again."; return; } setHook(v); $("hookchk").textContent = v ? "Ready." : "Removed."; renderSaved(); if (pv) pvDraw(); };
 if (lsGet("fcd_pingmode") !== "role") { try { localStorage.removeItem("fcd_pingmode"); } catch (e) {} } $("dcping").value = lsGet("fcd_pingmode") === "role" ? "role" : ""; $("dcrole").value = lsGet("fcd_pingrole") || ""; $("dcrolename").value = lsGet("fcd_pingname") || "";
 const dcPingName = () => { const t = clean($("dcrolename").value, 30); $("dcping").options[1].textContent = t ? "Ping " + t : "Ping a role (you choose which)"; };
-$("dcrolename").oninput = () => { lsSet("fcd_pingname", clean($("dcrolename").value, 30)); dcPingName(); }; dcPingName();
+$("dcrolename").oninput = () => { lsSet("fcd_pingname", clean($("dcrolename").value, 30)); dcPingName(); dcPrev(); }; dcPingName();
 const dcPingShow = () => { const on = $("dcping").value === "role"; $("dcrole").style.display = on ? "" : "none"; $("dcrolehelp").style.display = on ? "" : "none"; $("dcrolename").style.display = on ? "" : "none"; $("dcrolelbl").style.display = on ? "" : "none"; };
 dcPingShow();
-$("dcping").onchange = () => { dcPingShow(); const v = $("dcping").value; if (v === "role") lsSet("fcd_pingmode", v); else try { localStorage.removeItem("fcd_pingmode"); } catch (e) {} };
+$("dcping").onchange = () => { dcPingShow(); setTimeout(dcPrev); const v = $("dcping").value; if (v === "role") lsSet("fcd_pingmode", v); else try { localStorage.removeItem("fcd_pingmode"); } catch (e) {} };
 $("dcrole").onchange = () => { const id = (($("dcrole").value.match(/\d{15,25}/) || [])[0]) || ""; $("dcrole").value = id; if (id) lsSet("fcd_pingrole", id); else try { localStorage.removeItem("fcd_pingrole"); } catch (e) {} };
 $("hookxlsx").checked = lsGet("fcd_hookxlsx") === "1";
-$("hookxlsx").onchange = () => { lsSet("fcd_hookxlsx", $("hookxlsx").checked ? "1" : "0"); renderSaved(); };
+$("hookxlsx").onchange = () => { lsSet("fcd_hookxlsx", $("hookxlsx").checked ? "1" : "0"); renderSaved(); listPrev = null; fileShow(); };
 $("hookkeep").onchange = () => { if (!$("hookkeep").checked) { try { localStorage.removeItem("fcd_hooks"); } catch (e) {} } setHook(HOOK_RE.test(hookGet()) ? hookGet() : ""); hookDraw(); renderSaved(); };
 $("hookpick").onchange = () => { hookRen = false; const v = $("hookpick").value, a = hooksGet(); if (v === "add") { hookAdd = true; hookNow = ""; try { localStorage.removeItem("fcd_hook"); } catch (e) {} $("hookbox").value = ""; hookDraw(); $("hookname").focus(); } else { hookAdd = false; setHook(a[+v].u); $("hookbox").value = a[+v].u; hookDraw(); } $("hookchk").textContent = ""; renderSaved(); dcGate(); if (pv) pvDraw(); };
 $("hookforget").onclick = () => { const u = hookGet(); hooksSave(hooksGet().filter((h) => h.u !== u)); setHook(""); $("hookbox").value = ""; $("hookchk").textContent = "Removed."; const a = hooksGet(); if (a.length) { setHook(a[0].u); $("hookbox").value = a[0].u; } hookDraw(); renderSaved(); dcGate(); if (pv) pvDraw(); };
@@ -1430,13 +1430,18 @@ async function shareFiles(files) {
   return "Picture saved. Share it from your files.";
 }
 const nap = (ms) => new Promise((r) => setTimeout(r, ms));
+// A post is two messages: the top part (with the picture), then the breakdown, cut to what Discord allows
+function postParts(t) {
+  const i = t.indexOf("\n### "); let body = i > 0 ? t.slice(i + 1) : "";
+  if (body.length > 1900) { body = body.slice(0, Math.max(body.lastIndexOf("\n", 1850), 0) || 1850); body += ((body.match(/```/g) || []).length % 2 ? "\n```" : "") + "\n-# (cut short, the rest is in the file)"; }
+  return [(i > 0 ? t.slice(0, i) : t).slice(0, 1900), body];
+}
 async function dcPost(t, files) {
   if (postBusy) throw new Error("Already posting. Wait a moment.");
   postBusy = true;
   try {
-    const i = t.indexOf("\n### "); let head = i > 0 ? t.slice(0, i) : t, body = i > 0 ? t.slice(i + 1) : "";
-    if (body.length > 1900) body = body.slice(0, Math.max(body.lastIndexOf("\n", 1850), 0) || 1850) + "\n-# (cut short, the rest is in the file)";
-    let sent; try { sent = await hookSend(head.slice(0, 1900), files); } catch (e) { if (!/429/.test(String(e && e.message))) throw e; clog("Discord: slowing us down. Trying again in 4 seconds."); await nap(4000); sent = await hookSend(head.slice(0, 1900), files); }
+    const [head, body] = postParts(t);
+    let sent; try { sent = await hookSend(head, files); } catch (e) { if (!/429/.test(String(e && e.message))) throw e; clog("Discord: slowing us down. Trying again in 4 seconds."); await nap(4000); sent = await hookSend(head, files); }
     if (body) {
       try { await hookSend(body, undefined, true); } catch (e) {
         if (/429/.test(String(e && e.message))) { clog("Discord: slowing us down. Trying the breakdown again in 4 seconds."); await nap(4000); try { await hookSend(body, undefined, true); return sent; } catch (e2) { e = e2; } }
@@ -1465,7 +1470,7 @@ async function hookSend(text, file, quiet) {
   return fileSent;
 }
 // ---- Table picture for Discord: drawn on a canvas here, no AI, no package ----
-function artShow() { setTimeout(artSample, 0); const d = lsGet("fcd_art"), t = $("artthumb"); $("artforget").style.display = d ? "" : "none"; if (!d) $("artmsg").textContent = "No picture saved."; t.style.display = d ? "" : "none"; if (d) t.src = d; if (d && !$("artmsg").textContent) $("artmsg").textContent = "Picture saved on this device."; }
+function artShow() { setTimeout(() => { artSample(); listPrev = null; dcPrev(); }, 0); const d = lsGet("fcd_art"), t = $("artthumb"); $("artforget").style.display = d ? "" : "none"; if (!d) $("artmsg").textContent = "No picture saved."; t.style.display = d ? "" : "none"; if (d) t.src = d; if (d && !$("artmsg").textContent) $("artmsg").textContent = "Picture saved on this device."; }
 var artUrl = "";
 async function artSample() { try { const r = [["Ann", "Leader", "223.8K", "+6,590"], ["Bo", "Officer", "207K", "+1,440"], ["Cat", "Member", "93.4K", "+410"], ["Dee", "Member", "5.7K", "new"]].map((x, i) => ({ rk: i + 1, name: x[0], role: x[1], points: x[2], ch: [x[3], x[3] === "new" ? "#7cc4ff" : "#57d17a"] })); const p = await rowsPic(r, "Your clan", "Example · 4 members", "x.png"); if (artUrl) URL.revokeObjectURL(artUrl); artUrl = URL.createObjectURL(p.blob); $("artsample").src = artUrl; } catch (e) {} }
 const artLoad = () => new Promise((ok) => { const d = lsGet("fcd_art"); if (!d) return ok(null); const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = d; });
@@ -1570,6 +1575,7 @@ async function fileParts(xf, pics) {
     if (!pics.length) files.push(await rowsPic(sh.items.map((r) => ({ ...r, ch: sh.any ? chCell(r.n, r.b === null ? undefined : r.b) : ["", "#b5bac1"] })), sh.clan, subLine(sh.date, sh.items.length, tot, sh.items.filter((r) => r.b !== null).reduce((t, r) => t + r.n - r.b, 0), sh.any) + seasonLine(sh.sx), sh.clan + ".png"));
   }
   pics.forEach((f) => files.push({ blob: f, name: f.name }));
+  if (xf && $("hookxlsx").checked) files.push({ blob: xf, name: xf.name });
   return { text, files, clan };
 }
 let filePrev = null;
@@ -1585,7 +1591,6 @@ $("shpost").onclick = async () => {
   say("Posting...");
   try {
     const { text, files, clan } = await fileParts(xf, pics);
-    if (xf && $("hookxlsx").checked) files.push({ blob: xf, name: xf.name });
     if (xf) try { const gl = await window.fcdGoogleSync(clan, await xf.arrayBuffer(), xf.name); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); }
     const sent = await dcPost(withLink(text), files);
     say(files.length && !sent ? "Posted the message, but the files could not go." : "Posted." + (left.length ? " Not posted: " + left.join(", ") + "." : ""));
@@ -1597,24 +1602,39 @@ function withLink(t, pv) { const l = linkLine(pv), i = t.indexOf("\n### "); retu
 function linkLine(pv) { const v = ($("sheetlink").value || "").trim(); return (SHEET_RE.test(v) ? "\n\ud83d\udcca [Full sheet](<" + v + ">)" : pv && !v && window.fcdGoogleToken && window.fcdGoogleToken() ? "\n\ud83d\udcca Full sheet (link made when you post)" : "") + ($("sitelink").checked ? "\nMade with [Roblox Clan Tracker](<https://roblox-clan-tracker.pages.dev>)\n[Code on GitHub](<https://github.com/Ginger-Hermit/Fishing-cat-data>)" : ""); }
 try { $("sitelink").checked = lsGet("fcd_sitelink") !== "0"; } catch (e) { $("sitelink").checked = true; }
 $("sitelink").onchange = () => { try { lsSet("fcd_sitelink", $("sitelink").checked ? "1" : "0"); } catch (e) {} dcPrev(); };
+// The post of your list, made when you open the preview (and again after a change)
+let listPrev = null, listNo = 0;
+async function listShow() {
+  const no = ++listNo; let p;
+  try { p = await listPost(); } catch (e) { clog("Preview: " + why(e)); p = pv && { text: hookText(false), files: [] }; }
+  if (no === listNo && pv) { listPrev = p; dcPrev(); }
+}
+$("dcprev").ontoggle = () => { if ($("dcprev").open) { listPrev = null; dcPrev(); } };
 function dcPrev() {
-  const box = $("dcprevbox"), r = document.querySelector("input[name=dcsrc]:checked"), v = r ? r.value : "";
-  const fp = v === "files" && filePrev;
-  $("dcprev").style.display = v === "sheet" || fp ? "" : "none"; box.replaceChildren();
-  if (v !== "sheet" && !fp) return;
+  const box = $("dcprevbox"), r = document.querySelector("input[name=dcsrc]:checked"), v = r ? r.value : "", mine = v === "sheet" && pv;
+  const fp = v === "files" ? filePrev : mine ? listPrev : null;
+  $("dcprev").style.display = mine || fp ? "" : "none"; box.replaceChildren();
+  if (mine && !fp) { box.textContent = "Making the preview..."; if ($("dcprev").open) listShow(); }
+  if (!fp) return;
   { const hd = document.createElement("div"), av = document.createElement("span"), nm = document.createElement("b"), tg = document.createElement("span"), tm = document.createElement("span");
     hd.className = "dchead"; av.className = "dcav"; av.textContent = "\ud83d\udc31"; nm.textContent = "Roblox Clan Tracker"; tg.className = "dctag"; tg.textContent = "APP"; tm.className = "dctime"; tm.textContent = "Today at " + new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
     hd.append(av, nm, tg, tm); box.appendChild(hd); }
-  const src = fp ? withLink(fp.text, true) : pv ? hookText(false) + linkLine(true) : "Example (made-up players). Yours shows here after you make a clan sheet.\n**Clan Members**\n4 members, about 21,000 points each\n**What changed**\n**Whole clan: +8,040 points**\nWent up (2)\n```\n+ Ann: 217,210 → 223,800 (+6,590)\n+ Bo: 205,560 → 207,000 (+1,440)\n```\nNew (1)\n```\n+ Dee: 5,700 points\n```";
+  const pics = () => fp.files.forEach((x) => {
+    if (!/^image\//.test(x.blob.type) && !/\.png$/i.test(x.name)) { const d = document.createElement("div"); d.className = "dcsm"; d.textContent = "\ud83d\udcce " + x.name; box.appendChild(d); return; }
+    const im = document.createElement("img"); im.src = URL.createObjectURL(x.blob); im.onload = () => URL.revokeObjectURL(im.src); im.alt = "Table picture"; im.className = "dcpic"; box.appendChild(im); });
+  // Discord turns <t:...> into a date in each reader's own time zone; do the same here
+  const when = (t) => t.replace(/<t:(\d+):([FR])>/g, (_, u, k) => { const d = new Date(u * 1000), h = Math.max(1, Math.round((d - Date.now()) / 36e5)), n = h < 24 ? h : Math.round(h / 24);
+    return k === "F" ? d.toLocaleString([], { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "numeric", minute: "2-digit" }) : "in " + n + (h < 24 ? " hour" : " day") + (n > 1 ? "s" : ""); });
+  const [head, body] = postParts(withLink(fp.text, true)), ping = $("dcping").value === "role" ? ["**@" + (clean($("dcrolename").value, 30) || "your role") + "**"] : [];
   let code = null, diff = false;
-  for (const ln of src.split("\n")) {
+  for (const ln of [...ping, ...head.split("\n"), null, ...(body ? body.split("\n") : [])]) {
+    if (ln === null) { pics(); continue; } // the picture sits under the top part
     if (ln.startsWith("```")) { if (code) code = null; else { code = document.createElement("pre"); diff = /diff/.test(ln); box.appendChild(code); } continue; }
     if (code) { const sp = document.createElement("span"); sp.textContent = ln + "\n"; if (diff) sp.className = ln[0] === "+" ? "dcup" : ln[0] === "-" ? "dcdown" : ""; code.appendChild(sp); continue; }
-    const q = /^> ?/.test(ln), sm = /^-# /.test(ln), d = document.createElement("div"), h = /^#{1,3} /.test(ln), t = ln.replace(/^-# /, "").replace(/\[([^\]]+)\]\(<?[^)>]+>?\)/g, "$1").replace(/^> ?/, "").replace(/^#{1,3} /, "").replace(/^- /, "\u2022 ").replace(/\\(.)/g, "$1");
+    const q = /^> ?/.test(ln), sm = /^-# /.test(ln), d = document.createElement("div"), h = /^#{1,3} /.test(ln), t = when(ln).replace(/^-# /, "").replace(/\[([^\]]+)\]\(<?[^)>]+>?\)/g, "$1").replace(/^> ?/, "").replace(/^#{1,3} /, "").replace(/^- /, "\u2022 ").replace(/\\(.)/g, "$1");
     d.className = h ? "dch" : q ? "dcq" : sm ? "dcsm" : ""; t.split("**").forEach((p, i) => { if (i % 2) { const b = document.createElement("b"); b.textContent = p; d.appendChild(b); } else d.appendChild(document.createTextNode(p)); });
     box.appendChild(d);
   }
-  if (fp) fp.files.forEach((x) => { if (/^image\//.test(x.blob.type) || /\.png$/i.test(x.name)) { const im = document.createElement("img"); im.src = URL.createObjectURL(x.blob); im.alt = "Table picture"; im.className = "dcpic"; box.appendChild(im); } });
 }
 $("sheetlink").value = lsGet("fcd_sheetlink") || ""; $("sheetlinkkeep").checked = !!lsGet("fcd_sheetlink");
 const keepLink = () => { const v = $("sheetlink").value.trim(); try { if ($("sheetlinkkeep").checked && SHEET_RE.test(v)) lsSet("fcd_sheetlink", v); else localStorage.removeItem("fcd_sheetlink"); } catch (e) {} renderSaved(); };
@@ -1666,23 +1686,33 @@ function hookText(compact) {
   }
   return t.slice(0, 1900);
 }
+const listRows = () => pv.rows.filter((r) => String(r.name).trim() || String(r.points).trim());
+// What a post of your list holds: the message, the table picture, and the sheet if you attach it. Post sends this and the preview shows it.
+async function listPost() {
+  const rows = listRows(), fname = nameOf(pv.p) + ".xlsx"; let buf = null, text = hookText(false), file = null;
+  await loadExcel();
+  if (window.ExcelJS) {
+    buf = await sheetBuf(rows, pv.p);
+    if ($("hookxlsx").checked) file = { blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name: fname };
+    try { text = dcBreakdown(await readSheet(buf), (n) => Math.round(n).toLocaleString("en-US")); } catch (e) { clog("Breakdown skipped: " + why(e)); }
+  }
+  const pic = await clanPic(rows).catch((e) => { clog("Table picture skipped: " + why(e)); return null; });
+  return { buf, fname, text, files: [pic, file].filter(Boolean) };
+}
 async function pvPost() {
-  const rows = pv.rows.filter((r) => String(r.name).trim() || String(r.points).trim());
-  if (!rows.length) { setMsg("The list is empty. Add a row or tap Reset.", true); return; }
+  if (!listRows().length) { setMsg("The list is empty. Add a row or tap Reset.", true); return; }
   try {
     setMsg("Posting to Discord...");
-    await loadExcel();
-    let file = null, txt = hookText(false);
-    if (window.ExcelJS) { const buf = await sheetBuf(rows, pv.p), fname = nameOf(pv.p) + ".xlsx"; if ($("hookxlsx").checked) file = { blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name: fname }; await keepMade(buf, fname); try { const gl = await window.fcdGoogleSync(pv.p.clan, buf, fname); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); } try { txt = dcBreakdown(await readSheet(buf), (n) => Math.round(n).toLocaleString("en-US")); } catch (e) { clog("Breakdown skipped: " + why(e)); } }
-    const pic = await clanPic(rows).catch((e) => { clog("Table picture skipped: " + why(e)); return null; });
-    txt = withLink(txt); const sent = await dcPost(txt, [pic, file].filter(Boolean));
+    const clan = pv.p.clan, { buf, fname, text, files } = await listPost();
+    if (buf) { await keepMade(buf, fname); try { const gl = await window.fcdGoogleSync(clan, buf, fname); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); } }
+    const sent = await dcPost(withLink(text), files);
     setMsg(sent ? "Posted to Discord." + (window.fcdGoogleToken() ? "" : " No sheet link: tap Connect Google first.") : "Posted to Discord. The sheet file could not go, so use Download sheet.");
   } catch (err) { clog("Stopped: " + why(err)); setMsg(plain(err), true); }
 }
 // Share: only the picture leaves this page, and only to the app you pick. Nothing goes to Google or Discord.
 let shareBusy = false;
 async function pvShare() {
-  const rows = pv.rows.filter((r) => String(r.name).trim() || String(r.points).trim());
+  const rows = listRows();
   if (!rows.length) { setMsg("The list is empty. Add a row or tap Reset.", true); return; }
   if (shareBusy) return; shareBusy = true;
   try {
@@ -1717,7 +1747,7 @@ async function pvDownload() {
   } catch (err) { clog("Stopped: " + why(err)); setMsg(plain(err), true); }
 }
 function pvDraw() {
-  
+  listPrev = null;
   const box = $("preview");
   box.replaceChildren();
   box.style.display = pv ? "" : "none";
