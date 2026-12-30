@@ -1,4 +1,4 @@
-// Patch note: Correct a misread name and it stays, and that player's history moves to the new spelling
+// Patch note: Settings, Points reset day has Never, for games where points just keep adding up
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -93,20 +93,22 @@ document.getElementById("sizeBtns").onclick = (e) => { const v = e.target.datase
 document.getElementById("nosave").checked = lsGet("fcd_nosave") === "1";
 document.getElementById("nosave").onchange = () => { lsSet("fcd_nosave", document.getElementById("nosave").checked ? "1" : "0"); if (document.getElementById("nosave").checked) wipe("private"); renderSaved(); };
 document.getElementById("resetday").value = lsGet("fcd_reset") || "5";
-document.getElementById("resetday").onchange = () => { lsSet("fcd_reset", document.getElementById("resetday").value); renderSaved(); rebase(); if (pv) pvDraw(); };
+const resetTime = () => { document.getElementById("resettime").style.display = document.getElementById("resetday").value === "never" ? "none" : ""; }; // no reset, no time
+resetTime();
+document.getElementById("resetday").onchange = () => { lsSet("fcd_reset", document.getElementById("resetday").value); resetTime(); renderSaved(); rebase(); if (pv) pvDraw(); };
 document.getElementById("resethr").value = lsGet("fcd_resethr") || "0";
 document.getElementById("resethr").onchange = () => { lsSet("fcd_resethr", document.getElementById("resethr").value); renderSaved(); rebase(); if (pv) pvDraw(); };
 const resetHour = () => { const v = Number(lsGet("fcd_resethr") || 0); return v >= 0 && v <= 23 ? v : 0; };
 let readStamp = 0; // when the pictures were taken (newest file time); 0 = now
 const readNow = () => new Date(readStamp || Date.now());
-const resetDay = () => { const v = Number(lsGet("fcd_reset") || 5); return v >= 0 && v <= 6 ? v : 5; };
+const resetDay = () => { const s = lsGet("fcd_reset") || "5", v = Number(s); return s === "never" ? -1 : v >= 0 && v <= 6 ? v : 5; }; // 0 = Sunday ... 6 = Saturday, -1 = points never reset
 document.getElementById("expire").value = lsGet("fcd_expire") || "10";
 document.getElementById("expire").onchange = () => { lsSet("fcd_expire", document.getElementById("expire").value); expireCheck(); renderSaved(); };
 document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset.v; if (v) { btn = v; lsSet("fcd_btn", v); applyLook(); } };
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.206";
+const BUILD = "1.1.207";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -591,8 +593,8 @@ function fixNames(prev, rows) {
   return prev;
 }
 
-// Start of the points week (UTC day number) for a reset day R (0 = Sunday, 5 = Friday), midnight on the device clock.
-function weekStart(d, R) { const s = d - (typeof resetHour === "function" ? resetHour() : 0) * 36e5, day = s - (((s % 864e5) + 864e5) % 864e5); return day - ((new Date(day).getUTCDay() - R + 7) % 7) * 864e5; }
+// Start of the points week (UTC day number) for a reset day R (0 = Sunday, 5 = Friday), midnight on the device clock. R below 0 = points never reset, so it is all one week.
+function weekStart(d, R) { if (R < 0) return 0; const s = d - (typeof resetHour === "function" ? resetHour() : 0) * 36e5, day = s - (((s % 864e5) + 864e5) % 864e5); return day - ((new Date(day).getUTCDay() - R + 7) % 7) * 864e5; }
 function colL(n) { let t = ""; while (n > 0) { const m = (n - 1) % 26; t = String.fromCharCode(65 + m) + t; n = Math.floor((n - 1) / 26); } return t; }
 
 // Adds this run to the earlier history, with its time (same day twice = replace that column, unless the points were reset in between).
@@ -617,8 +619,8 @@ function mergeHist(prev, rows, R = 5, p) {
     e.name = String(r.name).trim(); e.vals[col] = num;
   });
   pl.forEach((e) => { if (!e.start) { const i = e.vals.findIndex((v) => v !== null); if (i >= 0) e.start = [dates[i], e.vals[i]]; } });
-  // Earlier weeks fold into one column: the last read before the reset (the week score).
-  const mk = (d) => weekStart(d, R);
+  // Earlier weeks fold into one column: the last read before the reset (the week score). Points that never reset: one column per calendar week, split at the month.
+  const mk = (d) => { if (R >= 0) return weekStart(d, R); const x = new Date(d); return Math.max(weekStart(d, 1), Date.UTC(x.getUTCFullYear(), x.getUTCMonth(), 1)); };
   for (let i = dates.length - 2; i >= 0; i--) {
     if (mk(dates[i]) < mk(nowT) && mk(dates[i]) === mk(dates[i + 1])) {
       pl.forEach((e) => { if (e.vals[i + 1] === null) e.vals[i + 1] = e.vals[i]; e.vals.splice(i, 1); });
@@ -780,7 +782,7 @@ function buildWorkbook(EJ, rows, prev, p, when) {
     ] });
   });
   // Top 10, Points history and Help (no AI: old numbers come from the earlier sheet)
-  const R = Number.isInteger(p.reset) ? p.reset : 5, DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][R];
+  const R = Number.isInteger(p.reset) ? p.reset : 5, DN = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"][R], NR = R < 0; // NR: points never reset
   const H = mergeHist(prev, rows, R, p), N = H.dates.length, GRN = "FF006100", RED = "FF9C0006", SOFT = "FFF5F7FA", BLUE = "FFDDEBF7";
   const KEY = (parts) => ({ richText: parts.map(([text, c, b]) => ({ text, font: { size: 10, bold: !!b, color: { argb: c || INK } } })) });
   const WH = { bold: true, color: { argb: "FFFFFFFF" } };
@@ -793,10 +795,10 @@ function buildWorkbook(EJ, rows, prev, p, when) {
   [6, 24, 13, 12].forEach((w, i) => { hs.getColumn(i + 1).width = w; });
   hs.mergeCells(`A1:${HW}1`); hs.mergeCells(`A2:${HW}2`);
   hs.getCell("A1").value = p.clan + " – Points history"; hs.getCell("A1").font = { bold: true, size: 16, color: { argb: NAVY } }; hs.getRow(1).height = 30;
-  hs.getCell("A2").value = KEY([["• Sorted by this week. Change = since the last read. Older reads on the right.\n"], ["• "], ["Green = went up", GRN, 1], ["   "], ["Red = went down", RED, 1], ["   "], ["Grey = left the clan (shown for 2 weeks)", GREY, 1], ["   – = not in that read.\n• The page reads this tab next time, so keep it."]]);
+  hs.getCell("A2").value = KEY([["• Sorted by " + (NR ? "points" : "this week") + ". Change = since the last read. Older reads on the right.\n"], ["• "], ["Green = went up", GRN, 1], ["   "], ["Red = went down", RED, 1], ["   "], ["Grey = left the clan (shown for 2 weeks)", GREY, 1], ["   – = not in that read.\n• The page reads this tab next time, so keep it."]]);
   hs.getCell("A2").alignment = { wrapText: true, vertical: "middle", indent: 1 }; hs.getCell("A2").fill = fill(BLUE); hs.getRow(2).height = 52;
   const navyHead = (c, t) => { c.value = t; c.font = WH; c.fill = fill(NAVY); c.alignment = { horizontal: "center", vertical: "middle" }; c.border = box; };
-  ["#", "Player", "This week", "Change"].forEach((t, i) => navyHead(hs.getCell(3, i + 1), t));
+  ["#", "Player", NR ? "Points now" : "This week", "Change"].forEach((t, i) => navyHead(hs.getCell(3, i + 1), t));
   H.dates.forEach((d, i) => { hs.getColumn(5 + i).width = 12; const c = hs.getCell(3, 5 + i); navyHead(c, new Date(d)); c.numFmt = "d\\ mmm"; });
   hs.getRow(3).height = 24;
   { // Older months fold into a [+] group; the newest month stays open
@@ -852,23 +854,25 @@ function buildWorkbook(EJ, rows, prev, p, when) {
     { type: "expression", priority: 8, formulae: ["AND(ISNUMBER(D4),D4<0)"], style: down }
   ] });
 
-  // Top 10: this month (purple) then each week (green, newest first); past months one line each
+  // Top 10: this month (purple) then each week (green, newest first); past months one line each. Points that never reset: points now (green), then this month's gain (purple)
   const mon = (d) => { const x = new Date(d); return x.getUTCFullYear() * 12 + x.getUTCMonth(); };
   const weeks = [];
   H.dates.forEach((d, i) => { const w = weekStart(d, R); let o = weeks[weeks.length - 1]; if (!o || o.w !== w) { o = { w, cols: [] }; weeks.push(o); } o.cols.push(i); });
   const score = (e, o) => { for (let j = o.cols.length - 1; j >= 0; j--) if (e.vals[o.cols[j]] !== null) return e.vals[o.cols[j]]; return null; };
   const ranked = (get) => H.list.filter((e) => e.here).map((e) => [e.name, get(e)]).filter((x) => x[1] !== null).sort((a, b) => b[1] - a[1]);
-  const monthOf = (m) => ranked((e) => { let s = null; weeks.forEach((o) => { if (mon(o.w) === m) { const v = score(e, o); if (v !== null) s = (s || 0) + v; } }); return s; });
-  const curM = mon(weeks[weeks.length - 1].w);
+  const gain = (e, m) => { let a = null, b = null; H.dates.forEach((d, i) => { const v = e.vals[i]; if (v === null || mon(d) > m) return; if (mon(d) === m) { if (a === null) a = v; b = v; } else a = v; }); return b === null ? null : b - a; }; // last read of the month minus the last one before it
+  const monthOf = (m) => ranked((e) => { if (NR) return gain(e, m); let s = null; weeks.forEach((o) => { if (mon(o.w) === m) { const v = score(e, o); if (v !== null) s = (s || 0) + v; } }); return s; });
+  const months = [...new Set(NR ? H.dates.map(mon) : weeks.map((o) => mon(o.w)))], curM = months[months.length - 1];
   const mName = (m) => new Date(Date.UTC(Math.floor(m / 12), m % 12, 1)).toLocaleString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
   const dS = (d) => new Date(d).toLocaleString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
   const thisMonth = monthOf(curM);
   const blocks = [["This month: " + mName(curM), thisMonth, "FF7030A0"]];
-  weeks.filter((o) => mon(o.w) === curM).reverse().forEach((o) => blocks.push(["Week " + dS(o.w) + " – " + dS(o.w + 6 * 864e5), ranked((e) => score(e, o)), "FF2E7D4F"]));
+  if (NR) { blocks.unshift(["Points now", ranked((e) => e.vals[N - 1]), "FF2E7D4F"]); if (N < 2) blocks.pop(); } // one read has no gains yet
+  else weeks.filter((o) => mon(o.w) === curM).reverse().forEach((o) => blocks.push(["Week " + dS(o.w) + " – " + dS(o.w + 6 * 864e5), ranked((e) => score(e, o)), "FF2E7D4F"]));
   const TW = colL(Math.max(4 * blocks.length - 1, 8));
   top.mergeCells(`A1:${TW}1`); top.mergeCells(`A2:${TW}2`);
   top.getCell("A1").value = p.clan + " – Top 10"; top.getCell("A1").font = { bold: true, size: 16, color: { argb: NAVY } }; top.getRow(1).height = 30;
-  top.getCell("A2").value = KEY([["• "], ["Purple", "FF7030A0", 1], [" = this month: every week score added up.\n• "], ["Green", "FF2E7D4F", 1], [" = each week, newest on the left. Week score = last read before " + DN + "'s reset.\n• Gold, silver, bronze = top 3. Whole clan = everyone added up. Past months are one line each at the bottom."]]);
+  top.getCell("A2").value = NR ? KEY([["• "], ["Green", "FF2E7D4F", 1], [" = points right now.\n• "], ["Purple", "FF7030A0", 1], [" = points gained this month.\n• Gold, silver, bronze = top 3. Whole clan = everyone added up. Past months are one line each at the bottom."]]) : KEY([["• "], ["Purple", "FF7030A0", 1], [" = this month: every week score added up.\n• "], ["Green", "FF2E7D4F", 1], [" = each week, newest on the left. Week score = last read before " + DN + "'s reset.\n• Gold, silver, bronze = top 3. Whole clan = everyone added up. Past months are one line each at the bottom."]]);
   top.getCell("A2").alignment = { wrapText: true, vertical: "middle", indent: 1 }; top.getCell("A2").fill = fill(BLUE); top.getRow(2).height = 52;
   blocks.forEach(([t, list, col], b) => {
     const c0 = 1 + 4 * b;
@@ -888,7 +892,7 @@ function buildWorkbook(EJ, rows, prev, p, when) {
     [top.getCell(16, c0), n, v].forEach((x) => { x.font = { bold: true, color: { argb: col } }; x.border = { top: { style: "medium", color: { argb: col } }, bottom: LINE }; });
   });
   top.getRow(4).height = 22;
-  const past = [...new Set(weeks.map((o) => mon(o.w)))].filter((m) => m !== curM).reverse();
+  const past = months.filter((m) => m !== curM).reverse();
   if (past.length) {
     top.getCell("A18").value = "Past months"; top.getCell("A18").font = { bold: true, size: 13, color: { argb: NAVY } };
     past.forEach((m, i) => {
@@ -905,7 +909,7 @@ function buildWorkbook(EJ, rows, prev, p, when) {
   [20, 62, 20].forEach((w, i) => { hp.getColumn(i + 1).width = w; });
   hp.getCell("A1").value = "Help"; hp.getCell("A1").font = { bold: true, size: 18, color: { argb: NAVY } }; hp.getRow(1).height = 30;
   hp.mergeCells("A2:C2");
-  hp.getCell("A2").value = KEY([["• Points reset every " + DN + ", so each week starts from 0.\n• Gold, silver, bronze = top 3. "], ["Green = went up.", GRN, 1], [" "], ["Red = went down.", RED, 1], [" Grey = left the clan.\n• Made with Roblox Clan Tracker."]]);
+  hp.getCell("A2").value = KEY([[NR ? "• Points never reset: they keep adding up.\n• Gold, silver, bronze = top 3. " : "• Points reset every " + DN + ", so each week starts from 0.\n• Gold, silver, bronze = top 3. "], ["Green = went up.", GRN, 1], [" "], ["Red = went down.", RED, 1], [" Grey = left the clan.\n• Made with Roblox Clan Tracker."]]);
   hp.getCell("A2").alignment = { wrapText: true, vertical: "middle", indent: 1 }; hp.getCell("A2").fill = fill(BLUE); hp.getRow(2).height = 52;
   let hr = 4;
   const sw = (v, bg, fg) => ({ v, bg, fg });
@@ -931,14 +935,14 @@ function buildWorkbook(EJ, rows, prev, p, when) {
   const nm = ex ? ex.name : "Player";
   section("What the words mean", "FF5B4BA0", ["Word", "What it means"], [
     ["Change", "How many points since the last read."],
-    ["Week score", "Your points at the last read before " + DN + "'s reset."],
-    ["Month score", "All your week scores in that month added up."],
-    ["Top 10", "The 10 best each week and each month (Top 10 tab)."],
+    NR ? null : ["Week score", "Your points at the last read before " + DN + "'s reset."],
+    ["Month score", NR ? "Points gained in that month." : "All your week scores in that month added up."],
+    ["Top 10", NR ? "The 10 best right now and this month (Top 10 tab)." : "The 10 best each week and each month (Top 10 tab)."],
     ["Clan total", "Everyone's points added up."]
-  ]);
+  ].filter(Boolean));
   section("Your tabs", "FF2E7D4F", ["Tab", "What it is"], [
     ["Clan Members", "This read's list. Fix a wrong number here."],
-    ["Top 10", "Best 10 each week and this month. Past months as one line."],
+    ["Top 10", "Best 10 " + (NR ? "right now" : "each week") + " and this month. Past months as one line."],
     ["Points history", "Every read side by side. Keep this tab: the page reads it next time."]
   ]);
   section("How the maths works", "FFC55A11", ["What", "Step by step (" + nm + ")", "Looks like"], [
@@ -946,12 +950,12 @@ function buildWorkbook(EJ, rows, prev, p, when) {
       : ["Change", "• " + nm + "'s points now: " + nf(exNow) + "\n• Take away last read: " + nf(exPrev) + "\n• = " + sg(dif), sw(sg(dif), ...upc(dif))],
     pct === null ? ["% Change", "• Needs an earlier sheet to compare with.", sw("–", "FFFFFFFF", GREY)]
       : ["% Change", "• Take the change: " + sg(dif) + "\n• Divide by last read: " + nf(exPrev) + "\n• = " + (pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(1) + "%", sw((pct >= 0 ? "+" : "−") + Math.abs(pct).toFixed(1) + "%", ...upc(pct))],
-    ["Week score", "• Points reset every " + DN + "\n• Your last read before the reset is your week score", sw(nf(exNow || 0), "FFDDEBF7", NAVY)],
-    ["Month score", "• Add up all your week scores in the month\n• " + nm + " this month: " + nf(exMonth ? exMonth[1] : 0), sw(nf(exMonth ? exMonth[1] : 0), "FFEDE4F5", "FF7030A0")],
+    NR ? null : ["Week score", "• Points reset every " + DN + "\n• Your last read before the reset is your week score", sw(nf(exNow || 0), "FFDDEBF7", NAVY)],
+    ["Month score", (NR ? "• Points now, minus points at the end of last month\n• " : "• Add up all your week scores in the month\n• ") + nm + " this month: " + nf(exMonth ? exMonth[1] : 0), sw(nf(exMonth ? exMonth[1] : 0), "FFEDE4F5", "FF7030A0")],
     ["Clan total", "• Add up everyone's points: " + nf(tot), sw(nf(tot), "FFE8EDF5", NAVY)],
     ["Average", "• Clan total ÷ number of members\n• " + nf(tot) + " ÷ " + here.length + " = " + nf(here.length ? tot / here.length : 0), sw(nf(here.length ? tot / here.length : 0), "FFE8EDF5", NAVY)],
     ["Rank", "• Most points = 1st, next = 2nd, and so on", sw("1st " + nm, "FFFFF2CC", "FF7F6000")]
-  ]);
+  ].filter(Boolean));
   section("Colours", NAVY, ["Colour", "What it means"], [
     [sw("Gold", "FFFFF2CC", "FF7F6000"), "1st place"], [sw("Silver", "FFEDEDED", "FF404040"), "2nd place"], [sw("Bronze", "FFFBE5D6", "FF843C0C"), "3rd place"],
     [sw("Green", "FFC6EFCE", GRN), "Went up"], [sw("Red", "FFFFC7CE", RED), "Went down"], [sw("Grey name", "FFFFFFFF", GREY), "Left the clan (kept so the history stays)"],
@@ -1320,7 +1324,7 @@ const pvBad = (r) => r.unsure || /\?/.test(String(r.name)) || !String(r.name).tr
 const dcMd = (v) => String(v ?? "").replace(/[\r\n]+/g, " ").replace(/`/g, "'").replace(/[\\*_~|>#\[\]()<:@-]/g, "\\$&");
 const dcCode = (v) => String(v ?? "").replace(/[\r\n]+/g, " ").replace(/`/g, "'");
 // Discord shows <t:...> in each reader's own time zone.
-const resetLine = () => { const d = new Date(), R = resetDay(), H = resetHour(); d.setHours(H, 0, 0, 0); for (let i = 0; i < 8 && (d.getDay() !== R || d.getTime() <= Date.now()); i++) { d.setDate(d.getDate() + 1); d.setHours(H, 0, 0, 0); } const u = Math.floor(d.getTime() / 1000); return "\n-# Points reset <t:" + u + ":F> \u00b7 <t:" + u + ":R>"; };
+const resetLine = () => { const d = new Date(), R = resetDay(), H = resetHour(); if (R < 0) return ""; d.setHours(H, 0, 0, 0); for (let i = 0; i < 8 && (d.getDay() !== R || d.getTime() <= Date.now()); i++) { d.setDate(d.getDate() + 1); d.setHours(H, 0, 0, 0); } const u = Math.floor(d.getTime() / 1000); return "\n-# Points reset <t:" + u + ":F> \u00b7 <t:" + u + ":R>"; };
 const dcHead = (clan, game, date, n, tot) => "## " + dcMd(clan) + " \u00b7 " + dcMd(game) + "\n-# " + date + "\n**" + n + "** members \u00b7 **" + tot + "** points" + resetLine();
 // Colour picks for the Discord box: "gained,lost,jump" as ANSI numbers, or nothing = plain bullets
 const dcBreakdown = (sh, f) => {
@@ -1343,7 +1347,7 @@ const dcBreakdown = (sh, f) => {
     t += "\n### What changed\n```diff\n" + L.join("\n") + "\n```";
   } else if (n) {
     const top = it.slice().sort((a, b) => b.n - a.n).slice(0, 3);
-    t += "\n### What changed\n**New week: " + f(tot) + " points so far**\n```diff\n" + top.map((x, i) => "+ " + (i + 1) + ". " + dcCode(x.name) + ": " + f(x.n)).join("\n") + "\n```";
+    t += "\n### What changed\n**" + (resetDay() < 0 ? "" : "New week: ") + f(tot) + " points so far**\n```diff\n" + top.map((x, i) => "+ " + (i + 1) + ". " + dcCode(x.name) + ": " + f(x.n)).join("\n") + "\n```";
   }
   const h = sh.hist;
   if (h && h.dates.length > 1) {

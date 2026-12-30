@@ -4,13 +4,13 @@ let EJ; try { EJ = require("exceljs"); } catch (e) { console.error("Run once: np
 const html = "<script>" + fs.readFileSync(path.join(__dirname, "..", "app.js"), "utf8") + "</script>";
 const js = html.match(/<script>([\s\S]*)<\/script>/)[1];
 const grab = (name) => { const i = js.indexOf(name); let d = 0, j = js.indexOf("{", i); for (; j < js.length; j++) { if (js[j] === "{") d++; if (js[j] === "}" && !--d) break; } return js.slice(i, j + 1); };
-const { parsePoints, buildWorkbook, readPrevious, nameClose, dayBase, seasonFix, fixNames } = new Function("const readNow = () => new Date(globalThis.testNow || Date.now()); const resetHour = () => globalThis.testHour || 0; const resetDay = () => 5; const clog = () => {};\n" + js.match(/^const okName = .*$/m)[0] + "\n" + ["function parsePoints", "function buildWorkbook", "function readPrevious", "function zipCheck", "function readHistory", "function colL", "function weekStart", "function mergeHist", "function sameRunBase", "function nameFar", "function nameNear", "function fixNames", "function fixNames", "function dayBase", "function weekBase", "function seasonFix"].map(grab).join("\n").replace("function readPrevious", "async function readPrevious") + "\nconst nameClose = (a, b) => nameNear(a, b) || nameFar(a, b);\nreturn {parsePoints, buildWorkbook, readPrevious, nameClose, dayBase, seasonFix, fixNames};")();
+const { parsePoints, buildWorkbook, readPrevious, nameClose, dayBase, seasonFix, fixNames } = new Function("const readNow = () => new Date(globalThis.testNow || Date.now()); const resetHour = () => globalThis.testHour || 0; const resetDay = () => (globalThis.testDay === undefined ? 5 : globalThis.testDay); const clog = () => {};\n" + js.match(/^const okName = .*$/m)[0] + "\n" + ["function parsePoints", "function buildWorkbook", "function readPrevious", "function zipCheck", "function readHistory", "function colL", "function weekStart", "function mergeHist", "function sameRunBase", "function nameFar", "function nameNear", "function fixNames", "function fixNames", "function dayBase", "function weekBase", "function seasonFix"].map(grab).join("\n").replace("function readPrevious", "async function readPrevious") + "\nconst nameClose = (a, b) => nameNear(a, b) || nameFar(a, b);\nreturn {parsePoints, buildWorkbook, readPrevious, nameClose, dayBase, seasonFix, fixNames};")();
 
 for (const [t, n] of [["52.51K", 52510], ["1K", 1000], ["507", 507], ["1.2M", 1200000], ["16.6k", 16600]]) assert.strictEqual(parsePoints(t), n, t);
 assert.strictEqual(parsePoints("?"), null);
 
 const one = (name, points) => [{ rank: 1, name, role: "", points }];
-const sheetOf = async (list, last) => Buffer.from(await buildWorkbook(EJ, list, last, { clan: "T", game: "G", reset: 5 }, "t").xlsx.writeBuffer());
+const sheetOf = async (list, last) => Buffer.from(await buildWorkbook(EJ, list, last, { clan: "T", game: "G", reset: globalThis.testDay === undefined ? 5 : globalThis.testDay }, "t").xlsx.writeBuffer());
 const cellsOf = async (buf) => { const w = new EJ.Workbook(); await w.xlsx.load(buf); return (tab, a) => { const x = w.getWorksheet(tab).getCell(a).value; return x && typeof x === "object" && "result" in x ? x.result : x; }; };
 const rows = [["Ann", "100K"], ["Bob", "50K"], ["Cy", "20K"], ["New", "5K"]].map(([name, points], i) => ({ rank: i + 1, name, role: "", points }));
 const prev = new Map([["ann", 80000], ["bob", 50000], ["cy", 25000]]);
@@ -28,6 +28,17 @@ const prev = new Map([["ann", 80000], ["bob", 50000], ["cy", 25000]]);
     assert.deepStrictEqual([h3("Points history", "E4"), h3("Points history", "F4"), h3("Points history", "G4"), h3("Points history", "D4")], [9000, 100, 300, 200], "Change is 200, not 300");
     assert.strictEqual(h3("Top 10", "G6"), 300); assert.strictEqual(h3("Top 10", "K6"), 9000, "last week's score is still in Top 10");
     globalThis.testHour = 0; globalThis.testNow = 0; }
+  { // Points that never reset: 12,000 in late November, then 14,000 and 15,000 in December
+    globalThis.testDay = -1; const at = (m, d) => { globalThis.testNow = new Date(2026, m, d, 12).getTime(); };
+    at(10, 27); const s1 = await sheetOf(one("Ann", "12,000"), null), c1 = await cellsOf(s1); assert.strictEqual(c1("Top 10", "C6"), 12000);
+    at(11, 12); const p1 = await readPrevious(EJ, s1); assert.strictEqual(p1.get("ann"), 12000, "no weekly restart");
+    const s2 = await sheetOf(one("Ann", "14,000"), p1);
+    at(11, 26); const c3 = await cellsOf(await sheetOf(one("Ann", "15,000"), await readPrevious(EJ, s2)));
+    assert.deepStrictEqual([c3("Points history", "E4"), c3("Points history", "F4"), c3("Points history", "G4"), c3("Points history", "D4")], [12000, 14000, 15000, 1000], "every week kept, Change is the real gain");
+    assert.deepStrictEqual([c3("Top 10", "A4"), c3("Top 10", "C6"), c3("Top 10", "E4"), c3("Top 10", "G6")], ["Points now", 15000, "This month: December 2026", 3000], "month = points gained in it");
+    let help = ""; const w = new EJ.Workbook(); await w.xlsx.load(await sheetOf(one("Ann", "15,000"), null)); w.getWorksheet("Help").eachRow((r) => r.eachCell((c) => { help += JSON.stringify(c.value) + "\n"; }));
+    assert.ok(/never reset/.test(help) && !/undefined|Week score|every week/i.test(help), "Help fits points that never reset");
+    globalThis.testDay = undefined; globalThis.testNow = 0; }
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "fcd-"));
   await buildWorkbook(EJ, rows, prev, { clan: "T", game: "G" }, "today").xlsx.writeFile(path.join(dir, "t.xlsx"));
   try { cp.execSync(`soffice --headless --convert-to xlsx:"Calc MS Excel 2007 XML" --outdir "${dir}/rc" "${dir}/t.xlsx"`, { stdio: "ignore" }); }
