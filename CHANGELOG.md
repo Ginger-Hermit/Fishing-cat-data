@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.218] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.217...v1.1.218)
+
+### Fixed
+
+- **Send a test shows up** · Once a Discord link is in, a Send a test button lets you check it before you post
+
 ## [1.1.217] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.216...v1.1.217)
 
 ### Fixed

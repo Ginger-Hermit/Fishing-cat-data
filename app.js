@@ -1,4 +1,4 @@
-// Patch note: If you paste a link to your own Google Sheet, the page posts that link and leaves it alone
+// Patch note: Once a Discord link is in, a Send a test button lets you check it before you post
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.217";
+const BUILD = "1.1.218";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1650,7 +1650,7 @@ const dcShow = () => {
 document.querySelectorAll("input[name=dcsrc]").forEach((r) => { r.onchange = dcShow; }); try { dcShow(); } catch (e) {}
 // Post to Discord buttons open the Discord tab with this sheet picked.
 function goDiscord(src) { const r = document.querySelector("input[name=dcsrc][value=" + src + "]"); if (r) { r.checked = true; r.dispatchEvent(new Event("change", { bubbles: true })); } showTab("discord"); window.scrollTo(0, 0); }
-const dcGate = () => { const ok = HOOK_RE.test($("hookbox").value.trim()) || HOOK_RE.test(hookGet()); $("dcgo").setAttribute("aria-disabled", ok ? "false" : "true"); $("dchint").textContent = ok ? "" : "Paste your channel link first."; };
+const dcGate = () => { const ok = HOOK_RE.test($("hookbox").value.trim()) || HOOK_RE.test(hookGet()); $("dcgo").setAttribute("aria-disabled", ok ? "false" : "true"); $("hooktest").style.display = ok ? "" : "none"; $("dchint").textContent = ok ? "" : "Paste your channel link first."; };
 ["input", "change"].forEach((e) => $("hookbox").addEventListener(e, dcGate)); $("hookforget").addEventListener("click", dcGate); $("hookkeep").addEventListener("change", dcGate); dcGate();
 { const o = lsGet("fcd_hook"); if (o && HOOK_RE.test(o) && !hooksGet().length) { $("hookkeep").checked = true; hookUpsert(o); } if (!hookGet() && hooksGet().length) { $("hookkeep").checked = true; setHook(hooksGet()[0].u); $("hookbox").value = hookGet(); } hookDraw(); dcGate(); }
 $("dcgo").onclick = () => {

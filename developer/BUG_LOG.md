@@ -56,3 +56,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 30 Dec: the Discord preview had other text than the post, no table picture, and raw code where the reset time should be. Cause: two separate pieces of code made the text. Fix: one routine makes the post, and the preview shows its result. v1.1.215
 - 30 Dec: after posting with a pasted sheet link the page said "No sheet link: tap Connect Google first". Cause: it only checked whether Google was connected. Fix: it checks whether the post had a link. v1.1.216
 - 30 Dec: a pasted link to someone's own Google Sheet was swapped for the sheet the page makes. Cause: any docs.google.com link counted as one of ours. Fix: only sheets this page made are updated; any other link is posted as it is. v1.1.217
+- 30 Dec: the Send a test button never appeared. Cause: it was hidden when the tab was made simpler and nothing showed it again. Fix: it shows once a working link is in. v1.1.218
