@@ -1,4 +1,4 @@
-// Patch note: The list you are checking comes back after a refresh, or when a second read fails; it is gone when you close the tab
+// Patch note: Fix a name or points, then tap any button or cell: it works the first time
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.220";
+const BUILD = "1.1.221";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1768,16 +1768,32 @@ function pvDraw() {
   const box = $("preview");
   box.replaceChildren();
   box.style.display = pv ? "" : "none";
+  if (pv) pvFill(box);
   keepList();
-  if (!pv) return;
+}
+// A cell was fixed: update the numbers, colours and notes in place. Drawing everything again would swallow the tap that ended the edit.
+function pvTouch() {
+  const box = $("preview"), fresh = document.createElement("div"); pvFill(fresh);
+  const a = box.querySelectorAll(".xl tr"), b = fresh.querySelectorAll(".xl tr"), n = box.querySelector(".pvn"), m = fresh.querySelector(".pvn");
+  if (a.length !== b.length) { pvDraw(); return; }
+  if (n.textContent !== m.textContent) n.replaceWith(m);
+  b.forEach((tr, i) => { a[i].className = tr.className; [...tr.children].forEach((td, j) => {
+    const was = a[i].children[j], x = was.querySelector("input"), sel = was.classList.contains("sel");
+    was.className = td.className; was.classList.toggle("sel", sel);
+    if (x) { const v = td.querySelector("input").value; if (x.value !== v) x.value = v; } else if (!was.firstElementChild && was.textContent !== td.textContent) was.textContent = td.textContent;
+  }); });
+  listPrev = null; keepList();
+}
+function pvFill(box) {
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; };
   const pm = seasonFix(fixNames(prevMap, pv.rows), pv.rows); // same name matching as the sheet, so the preview agrees with it
   const bad = pv.rows.filter(pvBad).length, off = pv.shown && Number(pv.shown) !== pv.rows.length;
   box.appendChild(el("div", "pvt", "Roblox clan preview"));
-  box.appendChild(el("div", "pvd", pv.rows.length + " rows." + (bad ? " " + bad + (bad === 1 ? " needs" : " need") + " a look (orange)." : "") + (off ? " The screen says " + pv.shown + " members." : "") + " Tap a cell to fix it."));
+  const notes = box.appendChild(el("div", "pvn"));
+  notes.appendChild(el("div", "pvd", pv.rows.length + " rows." + (bad ? " " + bad + (bad === 1 ? " needs" : " need") + " a look (orange)." : "") + (off ? " The screen says " + pv.shown + " members." : "") + " Tap a cell to fix it."));
   const here = new Set(pv.rows.map((r) => String(r.name).trim().toLowerCase())), gone = pm ? [...(pm.hist ? pm.hist.players.map(([k]) => k) : pm.keys())].filter((k) => !here.has(k)).length : 0;
-  if (gone) box.appendChild(el("div", "pvd", gone + (gone === 1 ? " earlier member is" : " earlier members are") + " not in this list (kept in the history)."));
-  if (prevOff) box.appendChild(offNote());
+  if (gone) notes.appendChild(el("div", "pvd", gone + (gone === 1 ? " earlier member is" : " earlier members are") + " not in this list (kept in the history)."));
+  if (prevOff) notes.appendChild(offNote());
   const rows = pv.rows.map((r, i) => {
     const n = parsePoints(r.points), b = pm ? pm.get(String(r.name).trim().toLowerCase()) : undefined, has = typeof b === "number" && n !== null, d = has ? n - b : null;
     const cl = d === null ? "" : d > 0 ? "up" : d < 0 ? "dn" : "";
@@ -1790,7 +1806,7 @@ function pvDraw() {
       { t: d === null ? "" : (d > 0 ? "+" : "") + d, cls: "r " + cl }, { t: d === null || !b ? "" : (d > 0 ? "+" : "") + (d / b * 100).toFixed(1) + "%", cls: "r " + cl },
       { t: d !== null ? (d > 0 ? "▲" : d < 0 ? "▼" : "–") : pm && n !== null ? "new" : "", cls: "r " + cl }] };
   });
-  box.appendChild(xlTable({ file: nameOf(pv.p) + ".xlsx", titles: [pv.p.clan + " – Member Points", pv.p.game + "   ·   " + pv.rows.length + " members read"], header: ["Rank", "Username", pv.p.extra || "Role", "Points (as shown)", "Points (number)", "Previous Points", "Change", "% Change", "Trend"], rows, tabs: ["Clan Members", "About this sheet"], redraw: pvDraw }));
+  box.appendChild(xlTable({ file: nameOf(pv.p) + ".xlsx", titles: [pv.p.clan + " – Member Points", pv.p.game + "   ·   " + pv.rows.length + " members read"], header: ["Rank", "Username", pv.p.extra || "Role", "Points (as shown)", "Points (number)", "Previous Points", "Change", "% Change", "Trend"], rows, tabs: ["Clan Members", "About this sheet"], redraw: pvTouch }));
   const bt = el("div", "pvb"), mk = (id, text, fn) => { const b = el("button", "tab", text); b.type = "button"; if (id) b.id = id; b.onclick = fn; bt.appendChild(b); return b; };
   const dl = mk("pvgo", "Download sheet", pvDownload); dl.classList.remove("tab");
   mk("pvadd", "Add row", () => { const last = Number(pv.rows.length ? pv.rows[pv.rows.length - 1].rank : 0); pv.rows.push({ rank: (Number.isFinite(last) ? last : pv.rows.length) + 1, name: "", role: "", points: "" }); pvDraw(); });

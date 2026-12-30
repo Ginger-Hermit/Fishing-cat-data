@@ -59,3 +59,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 30 Dec: the Send a test button never appeared. Cause: it was hidden when the tab was made simpler and nothing showed it again. Fix: it shows once a working link is in. v1.1.218
 - 30 Dec: on a phone the list showed rank, name and role only, with nothing saying you could scroll sideways. Cause: ten wide columns. Fix: under 700 px it shows only the columns you check. v1.1.219
 - 30 Dec: a refresh, or a second read that failed, threw away the checked list, and getting it back cost two AI reads. Cause: it was only in memory and was cleared before the new read. Fix: kept for this tab (sessionStorage `fcd_list`), and put back when a read fails. v1.1.220
+- 30 Dec: after fixing a cell the next tap did nothing. Cause: the whole table was drawn again when the edit ended, so the button under the finger was gone. Fix: the numbers, colours and notes are updated in place. v1.1.221
