@@ -1,4 +1,4 @@
-// Patch note: Share no longer puts your list on Google, and no longer flashes a red error before it says Shared
+// Patch note: Posting a second clan no longer replaces the first clan's Google Sheet
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -106,7 +106,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.204";
+const BUILD = "1.1.205";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -307,7 +307,7 @@ function renderSaved() {
   if (clan.length) lines.push("Clan: " + clan.join(", "));
   const dc = []; if (has("fcd_hook") || has("fcd_hooks")) dc.push("link"); if (has("fcd_art")) dc.push("header picture");
   if (dc.length) lines.push("Discord: " + dc.join(" and "));
-  const other = []; if (has("fcd_sheetlink")) other.push("Sheet link"); if (has("fcd_gsheet_clan") || has("fcd_gsheet_bill")) other.push("Google sheet (which file is yours)"); if (has("fcd_gclient")) other.push("Google client ID"); if (keys.some(k => k.startsWith("fcd_model_"))) other.push("AI model name");
+  const other = []; if (has("fcd_sheetlink")) other.push("Sheet link"); if (keys.some(k => k.startsWith("fcd_gsheet_"))) other.push("Google sheet (which file is yours)"); if (has("fcd_gclient")) other.push("Google client ID"); if (keys.some(k => k.startsWith("fcd_model_"))) other.push("AI model name");
   if (keys.some(k => ["fcd_theme", "fcd_size", "fcd_read", "fcd_btn", "fcd_nosave", "fcd_expire", "fcd_reset", "fcd_resethr", "fcd_autoref", "fcd_provider", "fcd_hookxlsx", "fcd_pingmode", "fcd_pingrole", "fcd_showlog"].includes(k))) other.push("look and settings");
   if (other.length) lines.push(other.join(", ").replace(/^./, c => c.toUpperCase()));
   const box = $("saved"); box.replaceChildren();
@@ -1527,14 +1527,14 @@ function sameDayFix(sh) {
   return { ...sh, any: true, items: sh.items.map((r) => { const v = m.get(r.name.toLowerCase()); return { ...r, b: typeof v === "number" ? v : null }; }) };
 }
 async function fileParts(xf, pf) {
-  const files = []; let text = "Roblox Clan Tracker";
+  const files = []; let text = "Roblox Clan Tracker", clan = "";
   if (xf) {
     const sh0 = await readSheet(await xf.arrayBuffer()).catch(() => { throw new Error("That Excel file could not be read. Use a sheet this page made."); }), sh = sameDayFix(sh0), f = (n) => Math.round(n).toLocaleString("en-US"), tot = sh.items.reduce((t, r) => t + r.n, 0);
-    text = dcBreakdown(sh, f);
+    text = dcBreakdown(sh, f); clan = sh.clan;
     if (!pf) files.push(await rowsPic(sh.items.map((r) => ({ ...r, ch: sh.any ? chCell(r.n, r.b === null ? undefined : r.b) : ["", "#b5bac1"] })), sh.clan, subLine(sh.date, sh.items.length, tot, sh.items.filter((r) => r.b !== null).reduce((t, r) => t + r.n - r.b, 0), sh.any) + seasonLine(sh.sx), sh.clan + ".png"));
   }
   if (pf) files.push({ blob: pf, name: pf.name });
-  return { text, files };
+  return { text, files, clan };
 }
 let filePrev = null;
 async function fileShow() {
@@ -1548,9 +1548,9 @@ $("shpost").onclick = async () => {
   if (!xf && !pf) { say(fl.length ? "Those files are not an Excel sheet (.xlsx) or a picture." : "Pick an Excel sheet or a photo first."); return; }
   say("Posting...");
   try {
-    const { text, files } = await fileParts(xf, pf);
+    const { text, files, clan } = await fileParts(xf, pf);
     if (xf && $("hookxlsx").checked) files.push({ blob: xf, name: xf.name });
-    if (xf) try { const gl = await window.fcdGoogleSync("clan", await xf.arrayBuffer(), xf.name); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); }
+    if (xf) try { const gl = await window.fcdGoogleSync(clan, await xf.arrayBuffer(), xf.name); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); }
     const sent = await dcPost(withLink(text), files);
     say(files.length && !sent ? "Posted the message, but the files could not go." : "Posted.");
   } catch (err) { clog("Stopped: " + why(err)); say(plain(err)); }
@@ -1637,7 +1637,7 @@ async function pvPost() {
     setMsg("Posting to Discord...");
     await loadExcel();
     let file = null, txt = hookText(false);
-    if (window.ExcelJS) { const buf = await sheetBuf(rows, pv.p), fname = nameOf(pv.p) + ".xlsx"; if ($("hookxlsx").checked) file = { blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name: fname }; await keepMade(buf, fname); try { const gl = await window.fcdGoogleSync("clan", buf, fname); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); } try { txt = dcBreakdown(await readSheet(buf), (n) => Math.round(n).toLocaleString("en-US")); } catch (e) { clog("Breakdown skipped: " + why(e)); } }
+    if (window.ExcelJS) { const buf = await sheetBuf(rows, pv.p), fname = nameOf(pv.p) + ".xlsx"; if ($("hookxlsx").checked) file = { blob: new Blob([buf], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), name: fname }; await keepMade(buf, fname); try { const gl = await window.fcdGoogleSync(pv.p.clan, buf, fname); if (gl) { $("sheetlink").value = gl; $("sheetlink").oninput(); } } catch (e) { clog("Google sheet: " + why(e)); } try { txt = dcBreakdown(await readSheet(buf), (n) => Math.round(n).toLocaleString("en-US")); } catch (e) { clog("Breakdown skipped: " + why(e)); } }
     const pic = await clanPic(rows).catch((e) => { clog("Table picture skipped: " + why(e)); return null; });
     txt = withLink(txt); const sent = await dcPost(txt, [pic, file].filter(Boolean));
     setMsg(sent ? "Posted to Discord." + (window.fcdGoogleToken() ? "" : " No sheet link: tap Connect Google first.") : "Posted to Discord. The sheet file could not go, so use Download sheet.");
@@ -1829,27 +1829,39 @@ document.querySelectorAll(".xlgal button").forEach(b => { b.onclick = () => { co
   };
   try { const k = JSON.parse(sessionStorage.getItem("fcd_gtok") || "null"); if (k && k.t && k.e > Date.now()) { tok = k.t; show(lsGet("fcd_gemail") || ""); } } catch (e) {} // kept for this tab only, until it expires
   window.fcdGoogleToken = () => tok;
-  // Batch 2: make the Google Sheet once, then replace its contents each time. Returns the link, or "" if not connected.
-  window.fcdGoogleSync = async (kind, buf, name) => {
-    const own = ($("sheetlink").value || "").trim(), mine = lsGet("fcd_gsheet_" + kind);
-    if (!tok) { clog("Google sheet skipped: not connected. Tap Connect Google."); return ""; }
+  // Batch 2: one Google Sheet for each clan, made once, then its contents are replaced each time. Returns the link, or "" if not connected.
+  const made = new Map(), okId = (x) => /^[\w-]{10,}$/.test(x || ""); // sheet IDs made in this visit, so they are used again even when "Don't save anything" is on
+  const sheetIds = () => { const m = new Map(); try { Object.keys(localStorage).filter((k) => k.startsWith("fcd_gsheet_")).forEach((k) => m.set(k, lsGet(k))); } catch (e) {} made.forEach((v, k) => m.set(k, v)); return m; };
+  window.fcdGoogleSync = async (clan, buf, name) => {
+    const key = "fcd_gsheet_c_" + (String(clan || "").trim().toLowerCase().slice(0, 40) || "clan"), ids = sheetIds(), box = $("sheetlink"), own = box.value.trim();
+    const inBox = (own.match(/^https:\/\/docs\.google\.com\/spreadsheets\/d\/([\w-]{10,})/) || [])[1], from = [...ids.keys()].find((k) => ids.get(k) === inBox); // which of our sheets the link box holds
+    const link = (x) => { made.set(key, x); lsSet(key, x); return "https://docs.google.com/spreadsheets/d/" + x + "/edit"; };
+    if (!tok) {
+      clog("Google sheet skipped: not connected. Tap Connect Google.");
+      if (!from || from === key || from === "fcd_gsheet_clan") return "";
+      if (okId(ids.get(key))) return link(ids.get(key)); // the box still held another clan's sheet
+      box.value = ""; box.oninput(); return "";
+    }
     if (own && !/^https:\/\/docs\.google\.com\//.test(own)) return ""; // a OneDrive etc. link is yours; an old Google link is replaced by the synced sheet
-    const XL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", key = "fcd_gsheet_" + kind, H = { Authorization: "Bearer " + tok };
+    const XL = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", H = { Authorization: "Bearer " + tok };
     const send = async (url, method, meta) => {
       const bd = "fcd" + state.length + Math.random().toString(36).slice(2), enc = new TextEncoder();
       const body = new Blob([enc.encode("--" + bd + "\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n" + JSON.stringify(meta) + "\r\n--" + bd + "\r\nContent-Type: " + XL + "\r\n\r\n"), buf, enc.encode("\r\n--" + bd + "--")]);
       return fetch(url, { method, headers: Object.assign({ "Content-Type": "multipart/related; boundary=" + bd }, H), body, signal: AbortSignal.timeout(60000) });
     };
-    const base = "https://www.googleapis.com/upload/drive/v3/files", id = lsGet(key);
-    let r = null;
-    if (id && /^[\w-]{10,}$/.test(id)) { r = await send(base + "/" + id + "?uploadType=multipart&fields=id", "PATCH", { name: String(name).replace(/\.xlsx$/i, "") }); if (r.status === 404) { r = null; try { localStorage.removeItem(key); } catch (e) {} } }
+    const base = "https://www.googleapis.com/upload/drive/v3/files", old = ids.get("fcd_gsheet_clan");
+    let id = ids.get(key), r = null;
+    if (!okId(id) && okId(old)) { // from before 30 Dec, when all clans shared one sheet: keep using it only if its name says it is this clan's
+      const g = await fetch("https://www.googleapis.com/drive/v3/files/" + old + "?fields=name", { headers: H, signal: AbortSignal.timeout(20000) }), nm = g.ok ? String((await g.json()).name || "") : "";
+      if ("fcd_gsheet_c_" + nm.split(" - ")[0].trim().toLowerCase().slice(0, 40) === key) { id = old; link(old); try { localStorage.removeItem("fcd_gsheet_clan"); } catch (e) {} }
+    }
+    if (okId(id)) { r = await send(base + "/" + id + "?uploadType=multipart&fields=id", "PATCH", { name: String(name).replace(/\.xlsx$/i, "") }); if (r.status === 404) { r = null; made.delete(key); try { localStorage.removeItem(key); } catch (e) {} } }
     if (!r) {
       r = await send(base + "?uploadType=multipart&fields=id", "POST", { name: String(name).replace(/\.xlsx$/i, ""), mimeType: "application/vnd.google-apps.spreadsheet" });
-      if (r.ok) { const j = await r.json(); lsSet(key, j.id); // anyone with the link can view, so the channel can open it
-        try { await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(j.id) + "/permissions", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ role: "reader", type: "anyone" }), signal: AbortSignal.timeout(20000) }); } catch (e) {}
-        return "https://docs.google.com/spreadsheets/d/" + j.id + "/edit"; }
+      if (r.ok) { id = (await r.json()).id; // anyone with the link can view, so the channel can open it
+        try { await fetch("https://www.googleapis.com/drive/v3/files/" + encodeURIComponent(id) + "/permissions", { method: "POST", headers: Object.assign({ "Content-Type": "application/json" }, H), body: JSON.stringify({ role: "reader", type: "anyone" }), signal: AbortSignal.timeout(20000) }); } catch (e) {} }
     }
     if (!r.ok) throw new Error(r.status === 401 ? "Google sign-in ran out. Tap Reconnect." : r.status === 403 ? "Google said no. Tap Reconnect and allow Drive." : "Google sheet failed (" + r.status + ").");
-    return "https://docs.google.com/spreadsheets/d/" + lsGet(key) + "/edit";
+    return link(id);
   };
 })();
