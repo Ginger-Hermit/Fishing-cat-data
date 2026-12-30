@@ -70,3 +70,4 @@ Older bugs: `BREAK_TEST_PLAN.md` (appendix) and `STRESS_TEST_LOG.md`.
 - 30 Dec: Home and the README said the file downloads by itself. Cause: texts from before the check-your-list table. Fix: both say to check the list, then tap Download sheet. v1.1.230
 - 30 Dec: the theme samples in Settings all looked the same. Cause: their colours were removed by mistake in the 28 Nov clean-up (they are only used from code). Fix: put back. v1.1.231
 - 30 Dec: the preview showed a tab called "About this sheet" that the file does not have. Cause: the names were not updated when the sheet's tabs changed. Fix: the real tab names. v1.1.232
+- 30 Dec: the three cards on the GitHub tab touched each other. Cause: a rule for links pulled them together. Fix: the cards set their own space. v1.1.233
