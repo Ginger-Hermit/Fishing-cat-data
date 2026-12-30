@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.210] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.209...v1.1.210)
+
+### Fixed
+
+- **Right message when a member is in the list twice** · If more names were read than the screen says, the page now tells you to delete the extra row instead of saying some are missing
+
 ## [1.1.209] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.208...v1.1.209)
 
 ### Fixed

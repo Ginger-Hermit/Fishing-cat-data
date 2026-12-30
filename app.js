@@ -1,4 +1,4 @@
-// Patch note: After the weekly reset the Last sheet box no longer says 0 points and 0 for the top player
+// Patch note: If more names were read than the screen says, the page now tells you to delete the extra row instead of saying some are missing
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.209";
+const BUILD = "1.1.210";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -1776,7 +1776,7 @@ $("go").onclick = async () => {
     if (countOff) clog("Count check: screen says " + shown + ", read " + rows.length + ".");
     if (rows.cut) clog("The AI reply was cut off or untidy; kept the complete rows.");
     prog.stop(true);
-    setMsg("Check your Roblox clan preview below, then tap Download sheet." + (rows.cut ? " The AI's reply was cut short, so some members may be missing. Try fewer pictures." : "") + (countOff ? " The screen says " + shown + " members, so some may be missing. Scroll slower and try again." : "") + (bad ? " Check " + bad + " row(s) marked ?." : "") + (order ? " Some ranks look out of order, so check the list." : "") + (vidGap > 1.5 && !shown ? " Long video, so check nobody is missing. A recording of just the scroll works best." : ""));
+    setMsg("Check your Roblox clan preview below, then tap Download sheet." + (rows.cut ? " The AI's reply was cut short, so some members may be missing. Try fewer pictures." : "") + (countOff ? " The screen says " + shown + " members, but this list has " + rows.length + (rows.length > Number(shown) ? ". Someone may be in it twice: tap \u00d7 on the extra row." : ". Some may be missing: scroll slower and try again.") : "") + (bad ? " Check " + bad + " row(s) marked ?." : "") + (order ? " Some ranks look out of order, so check the list." : "") + (vidGap > 1.5 && !shown ? " Long video, so check nobody is missing. A recording of just the scroll works best." : ""));
   } catch (err) {
     clog("Stopped: " + why(err));
     prog.stop(false);
