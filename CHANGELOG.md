@@ -4,6 +4,12 @@ Every change, newest first. Layout: [Keep a Changelog](https://keepachangelog.co
 
 Updates up to 1.1.80 have no version number, so they are grouped by day.
 
+## [1.1.227] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.226...v1.1.227)
+
+### Fixed
+
+- **Remember no longer looks ticked when nothing is saved** · With Don't save anything on, the Remember boxes untick themselves and say why
+
 ## [1.1.226] - 2026-12-30 · [code](https://github.com/Ginger-Hermit/Fishing-cat-data/compare/v1.1.225...v1.1.226)
 
 ### Fixed

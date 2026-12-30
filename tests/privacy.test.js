@@ -19,7 +19,8 @@ const URL = "file://" + path.resolve(__dirname, "..", "index.html");
   if ((await get("fcd_key_gemini")) !== null || (await get("fcd_hook")) !== null) bad.push("turning on Don't save anything left a key or link behind");
   if ((await get("fcd_theme")) !== "dark") bad.push("turning on Don't save anything wiped the theme");
   if ((await get("fcd_nosave")) !== "1") bad.push("the Don't save anything switch was not kept");
-  await page.click("#t1"); await page.evaluate(() => { document.getElementById("keydet").open = true; }); await page.fill("#key", "abcdefghij12345"); await page.check("#remember"); await page.waitForTimeout(200);
+  await page.click("#t1"); await page.evaluate(() => { document.getElementById("keydet").open = true; }); await page.fill("#key", "abcdefghij12345"); await page.click("#remember"); await page.waitForTimeout(200); // (nothing is saved, so the box must not stay ticked)
+  if (await page.isChecked("#remember") || !/Not kept/.test(await page.textContent("#remnote"))) bad.push("Remember my key looked saved while Don't save anything was on");
   if ((await page.evaluate(() => Object.keys(localStorage).filter((k) => /^fcd_key_/.test(k)).length)) > 0) bad.push("a key was saved while Don't save anything was on");
   await browser.close();
   for (const b of bad) console.log("FAIL " + b);

@@ -1,4 +1,4 @@
-// Patch note: Stay safe and the privacy page now say how long you stay signed in, that your Google email is saved on your device, and that anyone with the link can view the Google Sheet
+// Patch note: With Don't save anything on, the Remember boxes untick themselves and say why
 // Start-up display of each box (was style="display:..." in index.html): set it as the element's own style so show/hide code works.
 document.querySelectorAll("[data-d]").forEach((e) => { e.style.display = e.dataset.d; e.removeAttribute("data-d"); });
 const MODEL = "claude-haiku-5-5";
@@ -108,7 +108,7 @@ document.getElementById("btnBtns").onclick = (e) => { const v = e.target.dataset
 document.getElementById("easyread").onchange = (e) => { read = e.target.checked ? "easy" : "normal"; lsSet("fcd_read", read); applyLook(); };
 applyLook();
 // Update check: compares this page's BUILD with version.txt on the same site (nothing about you is sent).
-const BUILD = "1.1.226";
+const BUILD = "1.1.227";
 document.getElementById("autoref").checked = lsGet("fcd_autoref") === "1";
 document.getElementById("autoref").onchange = () => lsSet("fcd_autoref", document.getElementById("autoref").checked ? "1" : "0");
 document.getElementById("reloadnow").onclick = (e) => { e.preventDefault(); location.reload(); };
@@ -377,9 +377,12 @@ function applyProvider(clearKey) {
   $("remnote").style.display = kept ? "block" : "none";
   if (clearKey || kept) { $("key").value = kept || ""; refresh(); }
 }
+// Don't save anything is on: a Remember box can't stay ticked
+const NOTKEPT = "Not kept: Don't save anything is on in Settings, Privacy.";
+function cantKeep(id) { if (lsGet("fcd_nosave") !== "1" || !$(id).checked) return false; $(id).checked = false; return true; }
 function keepKey() {
-  const id = provider(), on = $("remember").checked;
-  $("remnote").style.display = on ? "block" : "none";
+  const no = cantKeep("remember"), id = provider(), on = $("remember").checked;
+  $("remnote").textContent = no ? NOTKEPT : "Don't tick on a shared computer. Untick to delete it."; $("remnote").style.display = on || no ? "block" : "none";
   try { if (on && $("key").value.trim()) lsSet("fcd_key_" + id, $("key").value.trim()); else localStorage.removeItem("fcd_key_" + id); } catch (e) {}
 }
 $("remember").onchange = keepKey;
@@ -1444,7 +1447,7 @@ $("dcping").onchange = () => { dcPingShow(); setTimeout(dcPrev); const v = $("dc
 $("dcrole").onchange = () => { const id = (($("dcrole").value.match(/\d{15,25}/) || [])[0]) || ""; $("dcrole").value = id; if (id) lsSet("fcd_pingrole", id); else try { localStorage.removeItem("fcd_pingrole"); } catch (e) {} };
 $("hookxlsx").checked = lsGet("fcd_hookxlsx") === "1";
 $("hookxlsx").onchange = () => { lsSet("fcd_hookxlsx", $("hookxlsx").checked ? "1" : "0"); renderSaved(); listPrev = null; fileShow(); };
-$("hookkeep").onchange = () => { if (!$("hookkeep").checked) { try { localStorage.removeItem("fcd_hooks"); } catch (e) {} } setHook(HOOK_RE.test(hookGet()) ? hookGet() : ""); hookDraw(); renderSaved(); };
+$("hookkeep").onchange = () => { $("hookchk").textContent = cantKeep("hookkeep") ? NOTKEPT : ""; if (!$("hookkeep").checked) { try { localStorage.removeItem("fcd_hooks"); } catch (e) {} } setHook(HOOK_RE.test(hookGet()) ? hookGet() : ""); hookDraw(); renderSaved(); };
 $("hookpick").onchange = () => { hookRen = false; const v = $("hookpick").value, a = hooksGet(); if (v === "add") { hookAdd = true; hookNow = ""; try { localStorage.removeItem("fcd_hook"); } catch (e) {} $("hookbox").value = ""; hookDraw(); $("hookname").focus(); } else { hookAdd = false; setHook(a[+v].u); $("hookbox").value = a[+v].u; hookDraw(); } $("hookchk").textContent = ""; renderSaved(); dcGate(); if (pv) pvDraw(); };
 $("hookforget").onclick = () => { const u = hookGet(); hooksSave(hooksGet().filter((h) => h.u !== u)); setHook(""); $("hookbox").value = ""; $("hookchk").textContent = "Removed."; const a = hooksGet(); if (a.length) { setHook(a[0].u); $("hookbox").value = a[0].u; } hookDraw(); renderSaved(); dcGate(); if (pv) pvDraw(); };
 let postBusy = false;
@@ -1667,7 +1670,7 @@ function dcPrev() {
 $("sheetlink").value = lsGet("fcd_sheetlink") || ""; $("sheetlinkkeep").checked = !!lsGet("fcd_sheetlink");
 const keepLink = () => { const v = $("sheetlink").value.trim(); try { if ($("sheetlinkkeep").checked && SHEET_RE.test(v)) lsSet("fcd_sheetlink", v); else localStorage.removeItem("fcd_sheetlink"); } catch (e) {} renderSaved(); };
 $("sheetlink").oninput = () => { const v = $("sheetlink").value.trim(); $("sheetlinkchk").textContent = v && !SHEET_RE.test(v) ? "That isn't a Google Sheets or OneDrive link, so it won't be posted." : (window.fcdGoogleToken && window.fcdGoogleToken() ? "Leave empty and we make a Google Sheet for you when you post, and replace it with your newest sheet each time you post. Anything you type in it is overwritten. Anyone with the link can view it." : "Paste a Google Sheets or OneDrive link, or connect Google below and we make one for you."); keepLink(); dcPrev(); };
-$("sheetlinkkeep").onchange = keepLink;
+$("sheetlinkkeep").onchange = () => { const no = cantKeep("sheetlinkkeep"); keepLink(); if (no) $("sheetlinkchk").textContent = NOTKEPT; };
 function dcLabel() { const c = hooksGet().find((h) => h.u === hookGet()); $("dcgo").textContent = c ? "Post to " + c.n : "Post"; }
 const dcShow = () => {
   $("dcosheet").style.display = pv ? "" : "none";
